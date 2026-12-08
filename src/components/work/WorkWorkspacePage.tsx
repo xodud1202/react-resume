@@ -1719,6 +1719,25 @@ export default function WorkWorkspacePage() {
 
 									<section className={styles.detailSection}>
 										<div className={styles.sectionHeader}>
+											<h2 className={styles.sectionTitle}>댓글쓰기</h2>
+											<span className={styles.sectionHint}>react-quill-new 적용</span>
+										</div>
+										<WorkReplyComposer
+											key={`work-reply-create-${selectedDetail.workSeq}`}
+											mode="create"
+											workSeq={selectedDetail.workSeq}
+											initialHtml=""
+											isSubmitting={isReplySaving}
+											onSubmit={handleSaveReply}
+											onError={setMessage}
+											onPreviewImage={setPreviewImageUrl}
+											onDownloadFile={(fileItem) => void handleDownloadReplyFile(fileItem)}
+											onInlineImageUploadingChange={setIsReplyComposerImageUploading}
+										/>
+									</section>
+
+									<section className={styles.detailSection}>
+										<div className={styles.sectionHeader}>
 											<h2 className={styles.sectionTitle}>댓글 목록</h2>
 											<span className={styles.sectionHint}>{detailResponse?.replyList.length ?? 0}개</span>
 										</div>
@@ -1779,25 +1798,6 @@ export default function WorkWorkspacePage() {
 												))}
 											</div>
 										)}
-									</section>
-
-									<section className={styles.detailSection}>
-										<div className={styles.sectionHeader}>
-											<h2 className={styles.sectionTitle}>댓글쓰기</h2>
-											<span className={styles.sectionHint}>react-quill-new 적용</span>
-										</div>
-										<WorkReplyComposer
-											key={`work-reply-create-${selectedDetail.workSeq}`}
-											mode="create"
-											workSeq={selectedDetail.workSeq}
-											initialHtml=""
-											isSubmitting={isReplySaving}
-											onSubmit={handleSaveReply}
-											onError={setMessage}
-											onPreviewImage={setPreviewImageUrl}
-											onDownloadFile={(fileItem) => void handleDownloadReplyFile(fileItem)}
-											onInlineImageUploadingChange={setIsReplyComposerImageUploading}
-										/>
 									</section>
 								</div>
 							) : null}
