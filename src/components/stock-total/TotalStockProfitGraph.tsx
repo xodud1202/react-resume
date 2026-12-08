@@ -103,7 +103,17 @@ export default function TotalStockProfitGraph({ pointList }: { pointList: TotalS
 				<div><span>{unit === "day" ? "확인일" : unit === "month" ? "월 마지막 확인일" : "년 마지막 확인일"}</span><strong>{selectedPoint?.checkDt.replaceAll("-", ".") ?? "—"}</strong></div>
 				<div><span>원금</span><strong>{selectedPoint ? formatGraphAmount(selectedPoint.principalAmt) : "—"}</strong></div>
 				<div><span>평가금</span><strong>{selectedPoint ? formatGraphAmount(selectedPoint.checkAmt) : "—"}</strong></div>
-				<div><span>손익</span><strong className={selectedProfit ? selectedProfit.amount > 0 ? styles.profitPositive : selectedProfit.amount < 0 ? styles.profitNegative : "" : ""}>{selectedProfit ? `${formatGraphProfitAmount(selectedProfit.amount)} (${formatGraphProfitRate(selectedProfit.rate)})` : "—"}</strong></div>
+				<div className={styles.profitGroup}>
+					<div><span>손익</span><strong className={selectedProfit ? selectedProfit.amount > 0 ? styles.profitPositive : selectedProfit.amount < 0 ? styles.profitNegative : "" : ""}>{selectedProfit ? `${formatGraphProfitAmount(selectedProfit.amount)} (${formatGraphProfitRate(selectedProfit.rate)})` : "—"}</strong></div>
+					{([["기간 최저율", view.lowest], ["기간 최고율", view.highest]] as const).map(([label, extreme]) => (
+						<div key={label}>
+							<span>{label}</span>
+							<strong title={extreme?.checkDt} className={extreme ? extreme.amount > 0 ? styles.profitPositive : extreme.amount < 0 ? styles.profitNegative : "" : ""}>
+								{extreme ? formatGraphProfitAmount(extreme.amount) + " (" + formatGraphProfitRate(extreme.rate) + ")" : "—"}
+							</strong>
+						</div>
+					))}
+				</div>
 			</div>
 			<div className={styles.plot} ref={plotRef}>
 				{view.pointList.length === 0 ? <p className={styles.empty}>조회할 평가금 확인 이력이 없습니다.</p> : (

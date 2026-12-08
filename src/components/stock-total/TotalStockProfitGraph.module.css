@@ -41,6 +41,8 @@
 	line-height: 1.5;
 }
 .details div { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem; min-width: 0; }
+.details .profitGroup { gap: 0.35rem 1rem; }
+.profitGroup > div { max-width: 100%; }
 .details span { color: var(--stock-sale-muted); }
 .details strong { font-size: inherit; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .profitPositive { color: var(--stock-sale-positive); }

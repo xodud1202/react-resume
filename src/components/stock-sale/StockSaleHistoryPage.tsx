@@ -1355,12 +1355,12 @@ export default function StockSaleHistoryPage() {
 								<input name="saleCnt" className={styles.formControl} type="number" step="1" value={createFormState.saleCnt} onChange={handleCreateFormChange} disabled={isCreateSaving} />
 							</label>
 							<label className={styles.fieldLabel}>
-								매매금액
-								<input name="saleAmt" className={styles.formControl} type="text" inputMode="numeric" value={createFormState.saleAmt} onChange={handleCreateFormChange} disabled={isCreateSaving} />
-							</label>
-							<label className={styles.fieldLabel}>
 								거래단가
 								<input name="unitPrice" className={styles.formControl} type="text" inputMode="decimal" value={createFormState.unitPrice} onChange={handleCreateFormChange} disabled={isCreateSaving} />
+							</label>
+							<label className={styles.fieldLabel}>
+								매매금액
+								<input name="saleAmt" className={styles.formControl} type="text" inputMode="numeric" value={createFormState.saleAmt} onChange={handleCreateFormChange} disabled={isCreateSaving} />
 							</label>
 							<label className={`${styles.fieldLabel} ${styles.memoField}`}>
 								메모
@@ -1421,12 +1421,12 @@ export default function StockSaleHistoryPage() {
 								<input name="saleCnt" className={styles.formControl} type="number" step="1" value={editFormState.saleCnt} onChange={handleEditFormChange} disabled={isEditSaving} />
 							</label>
 							<label className={styles.fieldLabel}>
-								거래금액
-								<input name="saleAmt" className={styles.formControl} type="text" inputMode="numeric" value={editFormState.saleAmt} onChange={handleEditFormChange} disabled={isEditSaving} />
-							</label>
-							<label className={styles.fieldLabel}>
 								거래단가
 								<input name="unitPrice" className={styles.formControl} type="text" inputMode="decimal" value={editFormState.unitPrice} onChange={handleEditFormChange} disabled={isEditSaving} />
+							</label>
+							<label className={styles.fieldLabel}>
+								거래금액
+								<input name="saleAmt" className={styles.formControl} type="text" inputMode="numeric" value={editFormState.saleAmt} onChange={handleEditFormChange} disabled={isEditSaving} />
 							</label>
 							<label className={`${styles.fieldLabel} ${styles.memoField}`}>
 								메모

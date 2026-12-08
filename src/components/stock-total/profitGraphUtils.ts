@@ -4,10 +4,18 @@ import type { TotalStockProfitGraphPoint } from "./types";
 export type ProfitGraphUnit = "day" | "month" | "year";
 
 // 선택 기간 안의 대표 확인일과 실제 날짜 축 범위를 전달합니다.
+interface ProfitGraphExtreme {
+	checkDt: string;
+	amount: number;
+	rate: number;
+}
+
 export interface ProfitGraphView {
 	pointList: TotalStockProfitGraphPoint[];
 	startDate: string;
 	endDate: string;
+	lowest: ProfitGraphExtreme | null;
+	highest: ProfitGraphExtreme | null;
 }
 
 // 같은 확인일의 원금과 평가금으로 손익금과 원금 대비 증감률을 반환합니다.
@@ -55,17 +63,26 @@ export function buildProfitGraphView(source: TotalStockProfitGraphPoint[], unit:
 		&& Number.isFinite(graphDateTime(point.checkDt))
 		&& formatGraphDate(new Date(graphDateTime(point.checkDt))) === point.checkDt)
 		.sort((first, second) => first.checkDt.localeCompare(second.checkDt));
-	if (sorted.length === 0) return { pointList: [], startDate: "", endDate: "" };
+	if (sorted.length === 0) return { pointList: [], startDate: "", endDate: "", lowest: null, highest: null };
 	const endDate = sorted[sorted.length - 1].checkDt;
 	const startDate = [sorted[0].checkDt, subtractGraphMonths(endDate, months)].sort()[1];
 	const visible = sorted.filter((point) => point.checkDt >= startDate);
 	// 금액과 비율은 합산·평균하지 않고 같은 확인일의 스냅샷을 함께 사용합니다.
 	const periodMap = new Map<string, TotalStockProfitGraphPoint>();
+	let lowest: ProfitGraphExtreme | null = null;
+	let highest: ProfitGraphExtreme | null = null;
 	for (const point of visible) {
+		// 월·년 표시로 생략된 확인일도 비교하며, 동률이면 최신일을 사용합니다.
+		const { amount, rate } = resolveGraphProfit(point);
+		if (point.principalAmt > 0 && rate !== null && Number.isFinite(rate)) {
+			const result = { checkDt: point.checkDt, amount, rate };
+			if (lowest === null || rate <= lowest.rate) lowest = result;
+			if (highest === null || rate >= highest.rate) highest = result;
+		}
 		const period = unit === "year" ? point.checkDt.slice(0, 4) : unit === "month" ? point.checkDt.slice(0, 7) : point.checkDt;
 		periodMap.set(period, point);
 	}
-	return { pointList: Array.from(periodMap.values()), startDate, endDate };
+	return { pointList: Array.from(periodMap.values()), startDate, endDate, lowest, highest };
 }
 
 // 날짜 표시 단위에 맞춰 축 레이블을 생성합니다.

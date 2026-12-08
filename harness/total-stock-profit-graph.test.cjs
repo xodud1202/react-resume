@@ -80,3 +80,34 @@ test("빈 데이터와 단일 날짜를 처리하고 단위별 날짜 축을 생
   assert.equal(ticks[2], "2026-03-31");
   assert.deepEqual(buildGraphDateTicks(view, "month", 6), ["2025-12-31", "2026-01-01", "2026-02-01", "2026-03-01"]);
 });
+
+test("선택 기간 내 모든 확인일을 손익률로 비교하고 동률이면 최신일을 선택한다", () => {
+  const source = [
+    point("2025-12-31", 1000, 5000), point("2026-01-10", 100, 180),
+    point("2026-01-15", 1000, 0), point("2026-01-18", 0, 10000),
+    point("2026-01-31", 10000, 12000), point("2026-02-01", 200, 360),
+  ];
+  for (const unit of ["day", "month", "year"]) {
+    const result = buildProfitGraphView(source, unit, 1);
+    assert.deepEqual(result.lowest, { checkDt: "2026-01-15", amount: -1000, rate: -100 });
+    assert.deepEqual(result.highest, { checkDt: "2026-02-01", amount: 160, rate: 80 });
+  }
+  assert.equal(buildProfitGraphView(source, "day", 3).highest.checkDt, "2025-12-31");
+});
+test("극값은 빈 기간과 원금 0을 제외하고 단일 확인일을 지원한다", () => {
+  assert.equal(buildProfitGraphView([], "day", 1).lowest, null);
+  assert.equal(buildProfitGraphView([point("2026-01-01", 0, 12)], "day", 1).highest, null);
+  const single = buildProfitGraphView([point("2026-01-01", 1000, 1000)], "day", 1);
+  assert.deepEqual(single.lowest, { checkDt: "2026-01-01", amount: 0, rate: 0 });
+  assert.deepEqual(single.highest, single.lowest);
+});
+test("등록과 수정 모두 거래단가 입력이 금액보다 먼저 나온다", () => {
+  for (const [file, kinds] of [["stock-total/TotalStockHistoryPage.tsx", ["create"]], ["stock-sale/StockSaleHistoryPage.tsx", ["create", "edit"]]]) {
+    const jsx = fs.readFileSync(path.resolve(__dirname, "../src/components", file), "utf8");
+    for (const kind of kinds) {
+      const unit = jsx.indexOf("value={" + kind + "FormState.unitPrice}");
+      const amount = jsx.indexOf("value={" + kind + "FormState.saleAmt}");
+      assert.ok(unit >= 0 && amount > unit, file + " " + kind);
+    }
+  }
+});

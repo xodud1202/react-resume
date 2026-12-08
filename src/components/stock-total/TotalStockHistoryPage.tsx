@@ -1432,12 +1432,12 @@ export default function TotalStockHistoryPage() {
 								<input name="saleCnt" className={stockStyles.formControl} type="number" step="1" value={createFormState.saleCnt} onChange={handleCreateFormChange} disabled={isCreateSaving} />
 							</label>
 							<label className={stockStyles.fieldLabel}>
-								매매금액
-								<input name="saleAmt" className={stockStyles.formControl} type="text" inputMode="numeric" value={createFormState.saleAmt} onChange={handleCreateFormChange} disabled={isCreateSaving} />
-							</label>
-							<label className={stockStyles.fieldLabel}>
 								거래단가
 								<input name="unitPrice" className={stockStyles.formControl} type="text" inputMode="decimal" value={createFormState.unitPrice} onChange={handleCreateFormChange} disabled={isCreateSaving} />
+							</label>
+							<label className={stockStyles.fieldLabel}>
+								매매금액
+								<input name="saleAmt" className={stockStyles.formControl} type="text" inputMode="numeric" value={createFormState.saleAmt} onChange={handleCreateFormChange} disabled={isCreateSaving} />
 							</label>
 							<label className={`${stockStyles.fieldLabel} ${stockStyles.memoField}`}>
 								메모
