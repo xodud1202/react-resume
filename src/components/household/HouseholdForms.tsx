@@ -30,7 +30,7 @@ export function MethodForm({method, nextOrder, busy, error, save}: State & {meth
 		<label>결제수단 종류<select name="type" value={type} disabled={Boolean(method)} onChange={event => setType(event.target.value)}>
 			{Object.entries(METHOD_NAMES).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
 		</select></label>
-		<label>표시 순서<input name="displayOrder" type="number" min={0} max={2147483647} step={1} required defaultValue={method?.displayOrder ?? nextOrder} /><span className={s.muted}>작은 숫자부터 표시됩니다.</span></label>
+		<label>표시 순서<input name="displayOrder" type="number" min={0} max={2147483647} step={1} required defaultValue={method?.displayOrder ?? nextOrder} /></label>
 		{type === "CHECK" && <label className={s.check}><input type="checkbox" checked={checkBilling} onChange={event => setCheckBilling(event.target.checked)} />후불 청구되는 체크카드</label>}
 		{needsBilling && <fieldset>
 			<legend>카드 청구 설정</legend>
@@ -41,7 +41,6 @@ export function MethodForm({method, nextOrder, busy, error, save}: State & {meth
 			<label>마감일이 속한 달<select name="monthsBefore" defaultValue={method?.monthsBefore ?? 0}>
 				<option value="0">청구월과 같은 달</option><option value="1">청구월의 전달</option>
 			</select></label>
-			<p className={s.muted}>예: 12월 2일까지 사용한 금액을 12월 16일에 내면 마감일 2일, 청구월과 같은 달, 결제일 16일입니다. 설정을 수정해도 이미 저장된 청구월은 그대로 유지됩니다.</p>
 		</fieldset>}
 		{error && <p role="alert" className={s.formError}>{error}</p>}
 		<button className={s.primary} type="submit" disabled={busy}>{busy ? "저장 중…" : "결제수단 저장"}</button>
@@ -83,7 +82,7 @@ export function EntryForm({data, day, methodId, kind, busy, error, save}: State 
 			<option value="" disabled>선택해 주세요</option>
 			{methods.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
 		</select></label>
-		{methods.length === 0 && <p className={s.muted}>{type === "CARD_PAYMENT" ? "청구 설정을 등록한 카드가 필요합니다." : "결제수단을 먼저 등록해 주세요."}</p>}
+		{methods.length === 0 && <p className={s.muted}>{type === "CARD_PAYMENT" ? "등록된 후불 카드가 없습니다." : "등록된 결제수단이 없습니다."}</p>}
 		{type === "CARD_PAYMENT" && <label>납부 대상 청구월<input name="billMonth" type="month" min="1000-01" max="9999-12" defaultValue={chosenMonth} required /></label>}
 		<label>내역 제목<input name="description" required maxLength={200} placeholder="예: 장보기" /></label>
 		<label>금액 (원)<input name="amount" type="number" inputMode="numeric" required min={1} max={999999999999999} step={1} placeholder="0" /></label>
@@ -94,7 +93,6 @@ export function EntryForm({data, day, methodId, kind, busy, error, save}: State 
 			<label className={s.check}><input type="checkbox" name="business" />업무 지출</label>
 		</div>}
 		<label>메모<textarea name="memo" maxLength={500} rows={2} /></label>
-		{isPurchase && <p className={s.muted}>후불 카드의 청구월은 사용일과 카드 설정으로 자동 계산합니다.</p>}
 		{error && <p role="alert" className={s.formError}>{error}</p>}
 		<button className={s.primary} type="submit" disabled={busy || methods.length === 0}>{busy ? "저장 중…" : "내역 저장"}</button>
 	</form>;

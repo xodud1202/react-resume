@@ -1,8 +1,5 @@
 .page { --bg:#0d0e10; --layer:#151619; --soft:#1a1c20; --line:#2c2e34; --text:#f0f0f3; --muted:#a6a8b1; --accent:#c5b8ff; --in:#a9c8ff; --out:#ff9ea8; min-height:100svh; background:var(--bg); color:var(--text); color-scheme:dark; padding:clamp(.8rem,3vw,2.5rem); font-family:system-ui,sans-serif; }
 .shell { margin:0 auto; max-width:69rem; }
-.hero { display:flex; gap:1rem; align-items:end; justify-content:space-between; padding:.85rem .15rem 1.15rem; }
-.hero h1 { font-size:clamp(1.85rem,5vw,2.8rem); line-height:1.15; font-weight:780; margin:.55rem 0 .3rem; letter-spacing:-.045em; }
-.hero p { color:var(--muted); font-size:.86rem; margin:0; }
 .home { color:var(--muted); font-size:.84rem; text-decoration:none; }
 .home:hover { color:var(--text); }
 .month { display:inline-flex; flex:none; align-items:center; gap:.15rem; border:1px solid var(--line); border-radius:.55rem; padding:.12rem; }
@@ -14,8 +11,6 @@
 .tabs { display:flex; gap:1.3rem; margin-bottom:.85rem; border-bottom:1px solid var(--line); }
 .tabs button { min-height:2.7rem; border:0; border-bottom:2px solid transparent; padding:.4rem .3rem; color:var(--muted); font-size:.91rem; font-weight:700; white-space:nowrap; }
 .tabs button[aria-pressed=true] { color:var(--text); border-bottom-color:var(--accent); }
-.actions { display:flex; flex-wrap:wrap; gap:.45rem; align-items:center; margin-bottom:.85rem; }
-.actions > span { font-size:.85rem; }
 .primary,.secondary { min-height:2.6rem; border-radius:.45rem; padding:.38rem .72rem; font-size:.82rem; font-weight:750; }
 .primary { background:var(--accent); color:#171124; border:1px solid var(--accent); }
 .primary:hover { background:#dacfff; }
@@ -93,4 +88,65 @@
 	.date span { font-size:clamp(.56rem,2.3vw,.74rem); letter-spacing:-.03em; }
 	.modal[open] { margin:auto auto 0; border-radius:.78rem .78rem 0 0; width:100%; max-width:100%; }
 	.modalBody { padding-bottom:max(1rem,env(safe-area-inset-bottom)); }
+}
+
+/* 읽는 흐름: 상단 메뉴 → 월 합계 → 조회 월 → 목록 또는 달력. */
+.page { --bg:#0d0e10; --layer:#151619; --soft:#1c1e23; --line:#2c2e34; --text:#f0f0f3; --muted:#a6a8b1; --accent:#c5b8ff; --in:#a9c8ff; --out:#ff9ea8; --bottom-actions:4.55rem; padding:clamp(.9rem,3vw,2.1rem); }
+.shell { max-width:70rem; }
+.workspaceHeader { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.3rem 0 1rem; }
+.workspaceHeader h1 { font-size:clamp(1.62rem,4vw,2.35rem); line-height:1.12; font-weight:780; margin:.35rem 0 0; letter-spacing:-.045em; }
+.desktopActions { display:flex; gap:.5rem; align-self:flex-start; }
+.mobileActions { display:none; }
+.tabs { margin-bottom:.2rem; }
+.tabs button { min-height:2.85rem; }
+.saveNotice { margin:.6rem 0 0; color:var(--in); font-size:.84rem; }
+.metrics { border-top:0; margin:0 0 .65rem; padding:.78rem 0; }
+.metric { padding:.18rem clamp(.38rem,2vw,.85rem); }
+.metric:first-child { padding-left:0; }
+.metric strong { line-height:1.16; }
+.workspace { min-width:0; }
+.contentBar { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; column-gap:.8rem; padding:.22rem 0 .45rem; }
+.contentBar h2 { font-size:.94rem; font-weight:750; margin:0; }
+.contentBar .month { grid-column:2; justify-self:center; }
+.month { border:0; padding:0; gap:.18rem; }
+.month button { height:2.75rem; width:2.75rem; border:1px solid var(--line); font-size:1.55rem; line-height:1; }
+.monthPicker { position:relative; display:grid; place-items:center; min-width:5.7rem; min-height:2.75rem; border-radius:.35rem; }
+.monthPicker time { min-width:auto; font-size:1.12rem; }
+.monthPicker input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.monthPicker input::-webkit-calendar-picker-indicator { position:absolute; inset:0; width:auto; height:auto; cursor:pointer; }
+.monthPicker:focus-within { outline:2px solid var(--accent); outline-offset:1px; }
+.legend { justify-self:end; display:flex; flex-wrap:wrap; gap:.5rem; font-size:.74rem; color:var(--muted); margin:0; }
+.split,.grid { border-top:1px solid var(--line); }
+.split { grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); }
+.detail { padding-top:.6rem; }
+.detail .calHeader h2 { font-size:1.12rem; }
+.methodName { min-width:0; }
+.chevron { color:var(--muted); font-size:1.15rem; padding-inline:.12rem; }
+@media (max-width:760px) {
+	.page { padding-bottom:calc(var(--bottom-actions) + env(safe-area-inset-bottom,0px) + 1rem); }
+	.workspaceHeader { padding-bottom:.58rem; }
+	.desktopActions { display:none; }
+	.mobileActions { position:fixed; inset:auto 0 0; z-index:10; display:block; background:#151619; border-top:1px solid var(--line); padding:.55rem max(.9rem,env(safe-area-inset-right,0px)) calc(.55rem + env(safe-area-inset-bottom,0px)) max(.9rem,env(safe-area-inset-left,0px)); }
+	.mobileActions > div { width:min(100%,32rem); margin-inline:auto; display:grid; grid-template-columns:1fr 1fr; gap:.55rem; }
+	.mobileActions button { width:100%; min-height:2.8rem; white-space:nowrap; padding-inline:.25rem; }
+	.contentBar { grid-template-columns:minmax(0,1fr) auto; column-gap:.25rem; row-gap:.28rem; padding:.2rem 0 .45rem; }
+	.contentBar .month { justify-self:end; margin:0; }
+	.contentBar .legend { grid-column:1 / -1; font-size:.7rem; }
+	.month button { height:2.75rem; width:2.75rem; }
+	.methods button { min-height:3.55rem; padding:.53rem .2rem .53rem .4rem; }
+	.methodTotals strong { font-size:.84rem; }
+	.modal[open] { margin:auto auto 0; border-radius:.78rem .78rem 0 0; width:100%; max-width:100%; }
+	.modalBody { padding-bottom:max(1rem,env(safe-area-inset-bottom,0px)); }
+}
+@media (max-width:360px) {
+	.contentBar h2 { font-size:.84rem; }
+	.monthPicker { min-width:4.55rem; }
+	.monthPicker time { font-size:1rem; }
+	.month button { width:2.7rem; }
+}
+
+.date .compactAmount { display:none; }
+@media (max-width:420px) {
+	.date .fullAmount { display:none; }
+	.date .compactAmount { display:inline; white-space:nowrap; }
 }

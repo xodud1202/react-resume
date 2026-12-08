@@ -23,6 +23,15 @@ const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const number = (value: number) => value.toLocaleString("ko-KR");
 const won = (value: number) => number(value) + "원";
 
+const compact = new Intl.NumberFormat("ko-KR", {notation: "compact", maximumFractionDigits: 1});
+function CalendarAmount({value, sign, className}: {value: number; sign: string; className: string}) {
+	const magnitude = Math.abs(value);
+	return <span className={className} aria-hidden="true">
+		<span className={magnitude >= 100000 ? s.fullAmount : undefined}>{sign}{number(magnitude)}</span>
+		{magnitude >= 100000 && <span className={s.compactAmount}>{sign}{compact.format(magnitude)}</span>}
+	</span>;
+}
+
 function Records({rows, data, names = false}: {rows: Entry[]; data: MonthData; names?: boolean}) {
 	return rows.length === 0 ? <p className={s.empty}>표시할 내역이 없습니다.</p> : <ul className={s.records}>
 		{rows.map(row => {
@@ -30,6 +39,7 @@ function Records({rows, data, names = false}: {rows: Entry[]; data: MonthData; n
 			return <li key={row.id}>
 				<div><strong>{row.description}</strong><small>{[
 					row.date.replaceAll("-", "."), TYPE[row.type],
+					row.billMonth && "청구 " + monthLabel(row.billMonth),
 					names && data.methods.find(method => row.methodId === method.id)?.name,
 					row.categoryCode && (data.categories[row.categoryCode] ?? row.categoryCode),
 					row.businessYn === "Y" && "업무",
@@ -39,8 +49,8 @@ function Records({rows, data, names = false}: {rows: Entry[]; data: MonthData; n
 		})}
 	</ul>;
 }
-function Metric({label, amount, className}: {label: string; amount: number; className?: string}) {
-	return <div className={s.metric}><span>{label}</span><strong className={className}>{won(amount)}</strong></div>;
+function Metric({label, amount, className}: {label: string; amount?: number; className?: string}) {
+	return <div className={s.metric}><span>{label}</span><strong className={className}>{amount === undefined ? "—" : won(amount)}</strong></div>;
 }
 export default function HouseholdPage() {
 	const router = useRouter();
@@ -127,11 +137,14 @@ export default function HouseholdPage() {
 			lock.current = false; setSaving(false);
 		}
 	};
-	function changeMonth(offset: number) {
-		const next = moveMonth(month, offset);
-		if (next === month) return;
-		close(); setNotice(""); setFailure(""); setData(null); setSelected(null); setMonth(next);
+	function navigateMonth(next: string) {
+		if (!/^[1-9]\d{3}(0[1-9]|1[0-2])$/.test(next) || next === "999912" || next === month) return;
+		close(); setNotice(""); setFailure(""); setData(null); setMonth(next);
 	}
+	const registrationActions = <>
+		<button type="button" className={s.secondary} onClick={() => {close(); setForm({mode: "method"});}}>카드·결제수단 등록</button>
+		<button type="button" className={s.primary} onClick={() => {close(); setForm({mode: "entry", kind: "EXPENSE"});}}>+ 내역 등록</button>
+	</>;
 	const cashDetail = current && detail && <>
 		<div className={s.calHeader}><h2>{detail.method.name}</h2>
 			<button type="button" className={s.secondary} onClick={() => {setFormError(""); setForm({mode: "method", id: detail.method.id});}}>설정 수정</button></div>
@@ -139,68 +152,78 @@ export default function HouseholdPage() {
 		<Records rows={detail.cash} data={current} />
 		{detail.bill.length > 0 && <section className={s.bill}>
 			<h3>연결된 청구 상세</h3>
-			<p className={s.muted}>청구 건은 위의 실제 입출금 합계에 다시 더하지 않습니다.</p>
 			<Records rows={detail.bill} data={current} />
 		</section>}
 	</>;
 
 	return <>
 		<Head><title>가계부</title><meta name="robots" content="noindex,nofollow" /></Head>
-		<div className={s.page}><main className={s.shell}>
-			<header className={s.hero}>
-				<div><Link href="/" className={s.home}>‹ 메인 메뉴</Link>
-					<h1>가계부</h1><p>돈이 나간 날과 사용한 날을 따로 살펴보세요.</p></div>
-				<div className={s.month} aria-label="조회 월">
-					<button type="button" aria-label="이전 달" onClick={() => changeMonth(-1)}>‹</button>
-					<time dateTime={monthLabel(month).replace(".", "-")} aria-live="polite">{monthLabel(month)}</time>
-					<button type="button" aria-label="다음 달" onClick={() => changeMonth(1)}>›</button>
+		<div className={s.page}>
+			<main className={s.shell}>
+				<header className={s.workspaceHeader}>
+					<div>
+						<Link href="/" className={s.home}>‹ 메인 메뉴</Link>
+						<h1>가계부</h1>
+					</div>
+					{current && <div className={s.desktopActions}>{registrationActions}</div>}
+				</header>
+				<nav aria-label="가계부 보기" className={s.tabs}>
+					<button type="button" aria-pressed={tab === "cash"} onClick={() => {close(); setTab("cash");}}>월별 입출금 내역</button>
+					<button type="button" aria-pressed={tab === "usage"} onClick={() => {close(); setTab("usage");}}>월별 사용 내역</button>
+				</nav>
+				{notice && <p role="status" className={s.saveNotice}>{notice}</p>}
+				<div className={s.metrics} aria-label="선택한 달 합계" aria-busy={!summary && !failure}>
+					{tab === "cash" ? <>
+						<Metric label="실제 출금" amount={summary?.monthlyCash.expense} className={s.expense} />
+						<Metric label="실제 입금" amount={summary?.monthlyCash.income} className={s.income} />
+						<Metric label="미납 청구 예정" amount={summary?.monthlyCash.pending} />
+					</> : <>
+						<Metric label="총 사용" amount={summary?.monthlyUsage.expense} className={s.expense} />
+						<Metric label="총 입금" amount={summary?.monthlyUsage.income} className={s.income} />
+					</>}
 				</div>
-			</header>
-			<nav aria-label="가계부 보기" className={s.tabs}>
-				<button type="button" aria-pressed={tab === "cash"} onClick={() => {close(); setTab("cash");}}>월별 입출금 내역</button>
-				<button type="button" aria-pressed={tab === "usage"} onClick={() => {close(); setTab("usage");}}>월별 사용 내역</button>
-			</nav>
-			{current && <div className={s.actions}>
-				<button type="button" className={s.secondary} onClick={() => {close(); setForm({mode: "method"});}}>카드·결제수단 등록</button>
-				<button type="button" className={s.primary} onClick={() => {close(); setForm({mode: "entry", kind: "EXPENSE"});}}>+ 내역 등록</button>
-				{notice && <span role="status" className={s.income}>{notice}</span>}
-			</div>}
-			{failure ? <div className={s.notice} role="alert">{failure} <button type="button" onClick={() => {setFailure(""); setReload(x => x + 1);}}>다시 시도</button></div>
-				: !current || !summary ? <p role="status" className={s.notice}>내역을 불러오는 중…</p>
-				: tab === "cash" ? <>
-					<div className={s.metrics}>
-						<Metric label="실제 출금" amount={summary.monthlyCash.expense} className={s.expense} />
-						<Metric label="실제 입금" amount={summary.monthlyCash.income} className={s.income} />
-						<Metric label="미납 청구 예정" amount={summary.monthlyCash.pending} />
+				<section className={s.workspace} aria-labelledby="ledger-content-title">
+					<div className={s.contentBar}>
+						<h2 id="ledger-content-title">{tab === "cash" ? "결제수단별 내역" : "사용 달력"}</h2>
+						<div className={s.month} role="group" aria-label="조회 월">
+							<button type="button" aria-label="이전 달" onClick={() => navigateMonth(moveMonth(month, -1))}>‹</button>
+							<label className={s.monthPicker}>
+								<time dateTime={monthLabel(month).replace(".", "-")} aria-live="polite">{monthLabel(month)}</time>
+								<input aria-label="조회할 연월 선택" type="month" min="1000-01" max="9999-11"
+									value={monthLabel(month).replace(".", "-")}
+									onChange={event => navigateMonth(event.target.value.replace("-", ""))} />
+							</label>
+							<button type="button" aria-label="다음 달" onClick={() => navigateMonth(moveMonth(month, 1))}>›</button>
+						</div>
+						{tab === "usage" && <p className={s.legend}><span className={s.expense}>− 사용</span><span className={s.income}>+ 입금</span><span>단위: 원</span></p>}
 					</div>
-					<div className={s.split}>
-						<section className={s.panel}><h2>결제수단별 내역</h2><p className={s.muted}>결제수단을 선택하면 상세 내역을 볼 수 있어요.</p>
-						{summary.methods.length === 0 ? <p className={s.empty}>등록된 결제수단이 없습니다.</p> : <ul className={s.methods}>
-							{summary.methods.map(item => <li key={item.method.id}>
-								<button type="button" aria-pressed={detail?.method.id === item.method.id} onClick={() => {
-									setSelected(item.method.id);
-									if (window.matchMedia("(max-width: 760px)").matches) setMobileDetail(true);
-								}}>
-									<span><strong>{item.method.name}</strong><small>{METHOD[item.method.type] ?? item.method.type}
-									{item.method.paymentDay ? " · 약정 " + item.method.paymentDay + "일" : ""}</small></span>
-									<span className={s.methodTotals}><strong className={s.expense}>출금 {won(item.expense)}</strong>
-									<small className={s.income}>입금 {won(item.income)}</small>
-									{item.pending > 0 && <small>청구 예정 {won(item.pending)}</small>}</span>
-									<span aria-hidden="true">›</span>
-								</button>
-							</li>)}
-						</ul>}</section>
-						<section className={s.detail} aria-label="선택한 결제수단 상세">
-							{cashDetail ?? <p className={s.empty}>결제수단 상세가 여기에 표시됩니다.</p>}
-						</section>
-					</div>
-				</> : <>
-					<div className={s.metrics}>
-						<Metric label="이번 달 총 사용" amount={summary.monthlyUsage.expense} className={s.expense} />
-						<Metric label="이번 달 총 입금" amount={summary.monthlyUsage.income} className={s.income} />
-					</div>
-					<section className={s.panel}><div className={s.calHeader}><h2>사용 달력</h2><p className={s.muted}><span className={s.expense}>− 사용</span> · <span className={s.income}>+ 입금</span> · 원</p></div>
-						<div className={s.grid}>
+					{failure ? <div className={s.notice} role="alert">{failure} <button type="button" onClick={() => {setFailure(""); setReload(x => x + 1);}}>다시 시도</button></div>
+						: !current || !summary ? <p role="status" className={s.notice}>내역을 불러오는 중…</p>
+						: tab === "cash" ? <div className={s.split}>
+							<div className={s.panel}>
+								{summary.methods.length === 0 ? <p className={s.empty}>등록된 결제수단이 없습니다.</p>
+									: <ul className={s.methods}>
+										{summary.methods.map(item => <li key={item.method.id}>
+											<button type="button" aria-pressed={detail?.method.id === item.method.id} onClick={() => {
+												setSelected(item.method.id);
+												if (window.matchMedia("(max-width: 760px)").matches) setMobileDetail(true);
+											}}>
+												<span className={s.methodName}><strong>{item.method.name}</strong>
+													<small>{METHOD[item.method.type] ?? item.method.type}{item.method.paymentDay ? " · 결제일 " + item.method.paymentDay + "일" : ""}</small>
+												</span>
+												<span className={s.methodTotals}><strong className={item.expense > 0 ? s.expense : undefined}>출금 {won(item.expense)}</strong>
+													<small className={item.income > 0 ? s.income : undefined}>입금 {won(item.income)}</small>
+													{item.pending > 0 && <small>청구 예정 {won(item.pending)}</small>}
+												</span>
+												<span className={s.chevron} aria-hidden="true">›</span>
+											</button>
+										</li>)}
+									</ul>}
+							</div>
+							<section className={s.detail} aria-label="선택한 결제수단 상세">
+								{cashDetail ?? <p className={s.empty}>선택된 결제수단이 없습니다.</p>}
+							</section>
+						</div> : <div className={s.grid} aria-label="월별 사용 달력">
 							{DOW.map(label => <div key={label} className={s.weekday}>{label}</div>)}
 							{calendar(month).map((date, index) => {
 								if (!date) return <div key={"blank" + index} className={s.blank} aria-hidden="true" />;
@@ -209,16 +232,15 @@ export default function HouseholdPage() {
 								const hasExpense = rows.some(row => row.type !== "INCOME");
 								const hasIncome = rows.some(row => row.type === "INCOME");
 								return <button type="button" key={date} className={s.date} title={date + " · 사용 " + won(value.expense) + " · 입금 " + won(value.income)}
-									aria-label={date + " 내역, 사용 " + won(value.expense) + ", 입금 " + won(value.income)}
-									onClick={() => setDay(date)}>
+									aria-label={date + " 내역, 사용 " + won(value.expense) + ", 입금 " + won(value.income)} onClick={() => setDay(date)}>
 									<strong>{Number(date.slice(-2))}</strong>
-									{hasExpense && <span className={s.expense}>{value.expense < 0 ? "+" : "−"}{number(Math.abs(value.expense))}</span>}
-									{hasIncome && <span className={s.income}>+{number(value.income)}</span>}
+									{hasExpense && <CalendarAmount className={s.expense} value={value.expense} sign={value.expense < 0 ? "+" : "−"} />}
+									{hasIncome && <CalendarAmount className={s.income} value={value.income} sign="+" />}
 								</button>;
 							})}
-						</div>
-					</section>
-				</>}
+						</div>}
+				</section>
+				{current && <footer className={s.mobileActions} aria-label="가계부 등록 메뉴"><div>{registrationActions}</div></footer>}
 			<dialog ref={dialog} onCancel={event => {event.preventDefault(); if (!saving) close();}} className={s.modal} aria-labelledby="ledger-modal-title"
 				onClick={event => {if (event.target === event.currentTarget && !saving) close();}}>
 				<div className={s.modalBody}>
