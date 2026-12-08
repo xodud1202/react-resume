@@ -272,6 +272,8 @@ export interface WorkManualCreateResponse {
 
 // SR 가져오기 모달 입력 상태를 정의합니다.
 export interface WorkImportFormState {
+	// 선택한 회사와 프로젝트에서 기존 SR의 본문만 교체할지 지정합니다.
+	refreshContentOnly: boolean;
 	// 선택된 회사 번호 문자열입니다.
 	workCompanySeq: string;
 	// 선택된 프로젝트 번호 문자열입니다.
@@ -282,6 +284,8 @@ export interface WorkImportFormState {
 
 // SR 가져오기 요청을 정의합니다.
 export interface WorkImportRequest {
+	// 선택한 회사와 프로젝트에서 기존 SR의 본문만 교체할지 지정합니다.
+	refreshContentOnly: boolean;
 	// 회사 번호입니다.
 	workCompanySeq: number;
 	// 프로젝트 번호입니다.

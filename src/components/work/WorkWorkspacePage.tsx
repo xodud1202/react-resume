@@ -129,12 +129,13 @@ function createEmptyManualCreateForm(): ManualCreateFormState {
 	};
 }
 
-// SR 가져오기 폼의 빈 초기값을 생성합니다.
+// 회사, 프로젝트, 업무 키를 비우고 신규 가져오기 모드로 시작할 폼을 반환합니다.
 function createEmptyImportForm(): WorkImportFormState {
 	return {
 		workCompanySeq: "",
 		workCompanyProjectSeq: "",
 		workKey: "",
+		refreshContentOnly: false,
 	};
 }
 
@@ -931,7 +932,7 @@ export default function WorkWorkspacePage() {
 		});
 	};
 
-	// SR 가져오기 모달을 열거나 닫을 때 기본 선택값을 동기화합니다.
+	// SR 모달을 닫으면 입력을 초기화하고 열 때 현재 회사와 프로젝트로 신규 가져오기를 준비합니다.
 	useEffect(() => {
 		if (!isImportModalOpen) {
 			setImportForm(createEmptyImportForm());
@@ -944,9 +945,9 @@ export default function WorkWorkspacePage() {
 		const nextWorkCompanySeq = resolveDefaultImportCompanySeq(companyList, selectedCompanySeq);
 		const nextWorkCompanyProjectSeq = selectedProjectSeq ? String(selectedProjectSeq) : "";
 		setImportForm({
+			...createEmptyImportForm(),
 			workCompanySeq: nextWorkCompanySeq,
 			workCompanyProjectSeq: nextWorkCompanyProjectSeq,
-			workKey: "",
 		});
 		void loadImportProjectList(nextWorkCompanySeq, nextWorkCompanyProjectSeq);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1268,9 +1269,10 @@ export default function WorkWorkspacePage() {
 		}
 	};
 
-	// SR 가져오기를 실행합니다.
+	// 선택값을 검증해 신규 SR 또는 기존 업무 본문을 가져오고 저장된 업무를 목록과 상세에 반영합니다.
 	const handleSubmitImport = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
+		// 회사·프로젝트·업무 키가 모두 있어야 갱신할 대상을 식별할 수 있습니다.
 		if (trimText(importForm.workCompanySeq) === "") {
 			setMessage("회사를 선택해주세요.");
 			return;
@@ -1291,6 +1293,7 @@ export default function WorkWorkspacePage() {
 				workCompanySeq: Number(importForm.workCompanySeq),
 				workCompanyProjectSeq: Number(importForm.workCompanyProjectSeq),
 				workKey: trimText(importForm.workKey),
+				refreshContentOnly: importForm.refreshContentOnly,
 			};
 			const result = await importWork(command);
 			if (!result.ok || !result.data) {
@@ -1298,6 +1301,10 @@ export default function WorkWorkspacePage() {
 				return;
 			}
 
+			// 현재 선택된 업무를 갱신하면 선택 번호가 바뀌지 않으므로 본문도 명시적으로 다시 조회합니다.
+			if (importForm.refreshContentOnly && selectedWorkSeq === result.data.workSeq) {
+				await loadDetail(result.data.workSeq);
+			}
 			setIsImportModalOpen(false);
 			setImportForm(createEmptyImportForm());
 			setImportProjectList([]);
@@ -1898,9 +1905,17 @@ export default function WorkWorkspacePage() {
 									placeholder="예: SR-0001"
 								/>
 							</label>
+							<label>
+								<input
+									type="checkbox"
+									checked={importForm.refreshContentOnly}
+									disabled={isImportSaving}
+									onChange={(event) => setImportForm({ ...importForm, refreshContentOnly: event.target.checked })}
+								/> 기존 업무 본문만 다시 가져오기
+							</label>
 							<div className={styles.modalActionRow}>
 								<button type="submit" className={styles.primaryButton} disabled={isImportProjectLoading || isImportSaving}>
-									{isImportSaving ? "가져오는 중..." : "가져오기"}
+									{isImportSaving ? "가져오는 중..." : importForm.refreshContentOnly ? "본문 갱신" : "가져오기"}
 								</button>
 								<button type="button" className={styles.secondaryButton} onClick={() => setIsImportModalOpen(false)} disabled={isImportSaving}>
 									취소

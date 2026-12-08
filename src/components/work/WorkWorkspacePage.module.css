@@ -680,7 +680,28 @@
 	resize: vertical;
 }
 
+.readonlyContent table {
+	border-collapse: collapse;
+	margin-block: 0.5rem;
+}
+
+.readonlyContent th,
+.readonlyContent td {
+	border: 1px solid var(--work-border-strong);
+	padding: 0.35rem 0.65rem;
+	text-align: start;
+	vertical-align: top;
+}
+
+.readonlyContent th {
+	background: rgba(148, 163, 184, 0.12);
+	font-weight: 600;
+}
+
 .readonlyContent {
+	min-width: 0;
+	max-width: 100%;
+	overflow-x: auto;
 	border: 1px solid var(--work-border);
 	border-radius: 12px;
 	background: rgba(8, 12, 19, 0.72);
