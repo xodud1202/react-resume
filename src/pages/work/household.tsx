@@ -225,7 +225,7 @@ export default function HouseholdPage() {
 					<div className={s.modalHeader}><h2 id="ledger-modal-title">{form?.mode === "method" ? (form.id ? "결제수단 설정 수정" : "카드·결제수단 등록")
 						: form?.mode === "entry" ? "내역 등록" : day ? day.replaceAll("-", ".") + " 상세 내역" : "결제수단 상세"}</h2>
 					<button type="button" aria-label="상세 닫기" disabled={saving} onClick={close}>×</button></div>
-					{form?.mode === "method" && current ? <MethodForm key={form.id ?? "new"} method={current.methods.find(item => item.id === form.id)} busy={saving} error={formError} save={save} />
+					{form?.mode === "method" && current ? <MethodForm key={form.id ?? "new"} method={current.methods.find(item => item.id === form.id)} nextOrder={Math.min(2147483647, 1 + Math.max(0, ...current.methods.map(item => item.displayOrder ?? 0)))} busy={saving} error={formError} save={save} />
 						: form?.mode === "entry" && current ? <EntryForm data={current} day={form.date} methodId={form.id} kind={form.kind} busy={saving} error={formError} save={save} />
 						: day && current ? <><div className={s.calHeader}><p className={s.muted}>사용 {won(dayTotals.expense)} · 입금 {won(dayTotals.income)}</p>
 							<button type="button" className={s.secondary} onClick={() => {setFormError("");setForm({mode: "entry", date: day, kind: "EXPENSE"});}}>이 날짜에 등록</button></div>

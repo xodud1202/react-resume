@@ -1,4 +1,4 @@
-export interface Method { id: number; name: string; type: string; paymentDay: number | null; cutoffDay: number | null; monthsBefore: number | null; activeYn: string }
+export interface Method { id: number; name: string; type: string; paymentDay: number | null; cutoffDay: number | null; monthsBefore: number | null; activeYn: string; displayOrder?: number | null }
 export interface Entry {
 	id: number; methodId: number; type: "EXPENSE" | "REFUND" | "INCOME" | "CARD_PAYMENT";
 	date: string; description: string; amount: number; billMonth: string | null;
@@ -37,6 +37,12 @@ export function usage(entries: Entry[]) {
 	}, {income: 0, expense: 0});
 }
 
+export function sortMethods(methods: Method[]) {
+	// 이전 API 응답에 표시 순서가 없으면 서버가 보내 준 순서를 유지합니다.
+	if (methods.some(method => method.displayOrder == null)) return methods;
+	return [...methods].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.id - b.id);
+}
+
 export function summarize(data: MonthData) {
 	const inMonth = (row: Entry) => dateKey(row.date) === data.month;
 	const isPurchase = (row: Entry) => row.type === "EXPENSE" || row.type === "REFUND";
@@ -51,7 +57,7 @@ export function summarize(data: MonthData) {
 		const list = byMethod.get(row.methodId) ?? [];
 		list.push(row); byMethod.set(row.methodId, list);
 	}
-	const methods = data.methods.map(method => {
+	const methods = sortMethods(data.methods).map(method => {
 		const entries = byMethod.get(method.id) ?? [];
 		const cash = entries.filter(row => inMonth(row) &&
 			(row.type === "CARD_PAYMENT" || row.type === "INCOME" || (isPurchase(row) && !row.billMonth)));

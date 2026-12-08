@@ -1,5 +1,5 @@
 import {useState, type FormEvent} from "react";
-import type {Method, MonthData} from "./month";
+import {sortMethods, type Method, type MonthData} from "./month";
 import s from "./Household.module.css";
 
 const METHOD_NAMES = {CREDIT: "신용카드", CHECK: "체크카드", HIPASS: "후불 하이패스", TRANSFER: "계좌이체", CASH: "현금"};
@@ -11,7 +11,7 @@ const value = (data: FormData, field: string) => String(data.get(field) ?? "");
 export type SaveLedger = (suffix: string, method: "POST" | "PUT", body: object, nextMonth?: string) => Promise<void>;
 interface State { busy: boolean; error: string; save: SaveLedger }
 
-export function MethodForm({method, busy, error, save}: State & {method?: Method}) {
+export function MethodForm({method, nextOrder, busy, error, save}: State & {method?: Method; nextOrder: number}) {
 	const [type, setType] = useState(method?.type ?? "CREDIT");
 	const [checkBilling, setCheckBilling] = useState(Boolean(method?.cutoffDay && method?.paymentDay));
 	const needsBilling = type === "CREDIT" || type === "HIPASS" || type === "CHECK" && checkBilling;
@@ -19,7 +19,7 @@ export function MethodForm({method, busy, error, save}: State & {method?: Method
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
 		void save(method ? "/methods/" + method.id : "/methods", method ? "PUT" : "POST", {
-			name: value(data, "name"), type,
+			name: value(data, "name"), type, displayOrder: Number(value(data, "displayOrder")),
 			paymentDay: needsBilling ? Number(value(data, "paymentDay")) : null,
 			cutoffDay: needsBilling ? Number(value(data, "cutoffDay")) : null,
 			monthsBefore: needsBilling ? Number(value(data, "monthsBefore")) : null,
@@ -30,6 +30,7 @@ export function MethodForm({method, busy, error, save}: State & {method?: Method
 		<label>결제수단 종류<select name="type" value={type} disabled={Boolean(method)} onChange={event => setType(event.target.value)}>
 			{Object.entries(METHOD_NAMES).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
 		</select></label>
+		<label>표시 순서<input name="displayOrder" type="number" min={0} max={2147483647} step={1} required defaultValue={method?.displayOrder ?? nextOrder} /><span className={s.muted}>작은 숫자부터 표시됩니다.</span></label>
 		{type === "CHECK" && <label className={s.check}><input type="checkbox" checked={checkBilling} onChange={event => setCheckBilling(event.target.checked)} />후불 청구되는 체크카드</label>}
 		{needsBilling && <fieldset>
 			<legend>카드 청구 설정</legend>
@@ -52,7 +53,7 @@ export function EntryForm({data, day, methodId, kind, busy, error, save}: State 
 }) {
 	const [type, setType] = useState<keyof typeof ENTRY_NAMES>(kind);
 	const isPurchase = type === "EXPENSE" || type === "REFUND";
-	const active = data.methods.filter(item => item.activeYn !== "N");
+	const active = sortMethods(data.methods).filter(item => item.activeYn !== "N");
 	const methods = type === "CARD_PAYMENT" ? active.filter(item => item.paymentDay != null && item.cutoffDay != null && item.monthsBefore != null) : active;
 	const current = today();
 	const chosenMonth = data.month.slice(0, 4) + "-" + data.month.slice(4);

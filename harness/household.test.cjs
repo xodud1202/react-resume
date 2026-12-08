@@ -1,8 +1,9 @@
 const assert = require("node:assert/strict");
-const {calendar, moveMonth, summarize} = require("../src/components/household/month.ts");
+const {calendar, moveMonth, summarize, sortMethods} = require("../src/components/household/month.ts");
 assert.equal(moveMonth("202612", 1), "202701");
 assert.ok(calendar("202802").includes("2028-02-29"));
 assert.ok(!calendar("202702").includes("2027-02-29"));
+assert.deepEqual(sortMethods([{id: 1, displayOrder: 10}, {id: 3, displayOrder: 2}, {id: 2, displayOrder: 2}]).map(method => method.id), [2,3,1]);
 const methods = [{id: 1, name: "Card"}, {id: 2, name: "Cash"}];
 const make = (id, methodId, type, date, amount, billMonth = null) =>
 	({id, methodId, type, date, amount, billMonth});
