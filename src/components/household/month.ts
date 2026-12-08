@@ -1,4 +1,4 @@
-export interface Method { id: number; name: string; type: string; paymentDay: number | null }
+export interface Method { id: number; name: string; type: string; paymentDay: number | null; cutoffDay: number | null; monthsBefore: number | null; activeYn: string }
 export interface Entry {
 	id: number; methodId: number; type: "EXPENSE" | "REFUND" | "INCOME" | "CARD_PAYMENT";
 	date: string; description: string; amount: number; billMonth: string | null;
