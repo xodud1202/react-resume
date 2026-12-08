@@ -1,0 +1,77 @@
+.page { min-height: 100svh; background: #f2f6fa; color: #172638; padding: clamp(.65rem, 3vw, 2.5rem); font-family: system-ui, sans-serif; }
+.shell { margin: 0 auto; max-width: 70rem; }
+.hero { display: flex; gap: 1.25rem; align-items: end; justify-content: space-between; padding: clamp(1rem, 4vw, 2.3rem); background: linear-gradient(125deg, #101d34, #214769); color: #fff; border-radius: 1.35rem; box-shadow: 0 8px 30px #18345729; }
+.hero h1 { font-size: clamp(1.95rem, 5vw, 3.2rem); line-height: 1.15; font-weight: 800; margin: .65rem 0 .45rem; letter-spacing: -.05em; }
+.hero p { color: #d4e5f4; font-size: .88rem; margin: 0; }
+.home { color: #d4e5f4; font-size: .84rem; text-decoration: none; }
+.home:hover { text-decoration: underline; }
+.month { display: inline-flex; flex: none; align-items: center; gap: .35rem; border: 1px solid #ffffff45; background: #fff1; border-radius: .9rem; padding: .15rem; color: white; }
+.month time { min-width: 5.4rem; text-align: center; font-size: 1.08rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.month button, .modalHeader button { width: 2.75rem; height: 2.75rem; border: 0; border-radius: .6rem; background: transparent; font-size: 1.65rem; color: inherit; }
+.month button:hover { background: #ffffff26; }
+.page button { cursor: pointer; }
+.page button:focus-visible, .home:focus-visible { outline: 2px solid #2b80dd; outline-offset: 2px; }
+.tabs { display: inline-flex; gap: .35rem; margin: 1.15rem 0; padding: .3rem; border-radius: 1rem; background: #e3ebf4; }
+.tabs button { min-height: 2.75rem; border: 0; border-radius: .72rem; padding: .55rem 1.1rem; color: #435772; font-size: .92rem; font-weight: 700; white-space: nowrap; }
+.tabs button[aria-pressed=true] { background: #fff; color: #193b60; box-shadow: 0 2px 7px #193b6024; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem; margin-bottom: .8rem; }
+.metric, .panel, .detail, .notice { min-width: 0; border: 1px solid #dbe5ef; background: #fff; border-radius: 1rem; }
+.metric { display: flex; flex-direction: column; gap: .25rem; padding: .85rem 1rem; }
+.metric > span, .muted { color: #50647b; font-size: .83rem; }
+.metric strong { font-size: clamp(1rem, 2.35vw, 1.45rem); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.panel, .detail, .notice { padding: clamp(.75rem, 2vw, 1.25rem); }
+.split { display: grid; grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr); gap: .8rem; align-items: start; }
+.panel h2, .detail h2, .modal h2 { font-size: 1.15rem; font-weight: 780; margin: 0; }
+.muted { margin: .28rem 0 .7rem; }
+.methods, .records { list-style: none; padding: 0; margin: 0; }
+.methods li + li { margin-top: .4rem; }
+.methods button { display: flex; width: 100%; min-height: 3.5rem; gap: .55rem; align-items: center; justify-content: space-between; text-align: left; padding: .55rem .7rem; border: 1px solid #dde7f0; border-radius: .8rem; }
+.methods button:hover, .methods button[aria-pressed=true] { background: #eef6ff; border-color: #a9c5e5; }
+.methods strong, .records strong { display: block; font-size: .91rem; overflow-wrap: anywhere; }
+.methods small, .records small { display: block; color: #50647b; font-size: .75rem; margin-top: .15rem; overflow-wrap: anywhere; }
+.methodTotals { margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; min-width: 0; }
+.records li { display: flex; gap: .6rem; align-items: start; justify-content: space-between; padding: .65rem 0; border-bottom: 1px solid #e7edf4; }
+.records li:last-child { border-bottom: 0; }
+.records li > span { text-align: right; white-space: nowrap; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.expense { color: #a5263d !important; }
+.income { color: #0b6964 !important; }
+.bill { border-top: 1px solid #dbe5ef; margin-top: .65rem; padding-top: .65rem; }
+.bill h3 { font-size: .95rem; font-weight: 750; }
+.empty { color: #50647b; padding: .8rem; text-align: center; background: #f5f8fb; border-radius: .65rem; font-size: .85rem; }
+.notice { margin: 0; }
+.notice button { text-decoration: underline; color: #214769; margin-inline-start: .4rem; }
+.calHeader { display: flex; justify-content: space-between; gap: .2rem; align-items: baseline; margin-bottom: .4rem; }
+.calHeader p { margin: 0; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: #dbe5ef; padding: 1px; border-radius: .8rem; }
+.weekday { padding: .45rem 0; text-align: center; font-weight: 700; color: #50647b; font-size: .83rem; background: #f3f7fb; }
+.weekday:first-child { color: #a5263d; border-top-left-radius: .75rem; }
+.weekday:nth-child(7) { color: #22548b; border-top-right-radius: .75rem; }
+.date, .blank { min-width: 0; min-height: 5.25rem; background: #fff; }
+.blank { background: #f6f8fb; }
+.date { display: flex; flex-direction: column; gap: .15rem; align-items: flex-start; padding: .46rem .38rem; text-align: left; }
+.date:hover { background: #eef6ff; }
+.date:focus-visible { z-index: 1; outline-offset: -2px !important; }
+.date strong { font-size: .83rem; }
+.date span { max-width: 100%; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.15; }
+.modal { border: 1px solid #dbe5ef; color: #172638; background: #fff; border-radius: 1.1rem; margin: auto; width: min(34rem, calc(100% - 1.2rem)); max-height: min(80dvh, 42rem); padding: 0; }
+.modal::backdrop { background: #101d3499; }
+.modalBody { padding: 1rem; }
+.modalHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: .25rem; }
+.modalHeader button:hover { background: #edf2f8; }
+@media (max-width: 760px) {
+	.split { display: block; }
+	.detail { display: none; }
+	.date, .blank { min-height: 4.15rem; }
+}
+@media (max-width: 540px) {
+	.hero { align-items: flex-start; flex-direction: column; gap: .85rem; }
+	.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.tabs button { padding-inline: .25rem; font-size: .84rem; }
+	.metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.6rem), 1fr)); gap: .35rem; }
+	.metric { padding: .55rem .43rem; }
+	.metric > span { font-size: .73rem; }
+	.date { padding: .27rem .12rem; }
+	.date span { font-size: clamp(.58rem, 2.3vw, .74rem); letter-spacing: -.03em; }
+	.modal[open] { margin: auto auto 0; border-radius: 1.1rem 1.1rem 0 0; width: 100%; max-width: 100%; }
+	.modalBody { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}

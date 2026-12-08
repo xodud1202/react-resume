@@ -1,0 +1,71 @@
+export interface Method { id: number; name: string; type: string; paymentDay: number | null }
+export interface Entry {
+	id: number; methodId: number; type: "EXPENSE" | "REFUND" | "INCOME" | "CARD_PAYMENT";
+	date: string; description: string; amount: number; billMonth: string | null;
+	categoryCode: string | null; businessYn: string;
+}
+export interface MonthData { month: string; methods: Method[]; entries: Entry[]; categories: Record<string, string> }
+
+export const dateKey = (date: string) => date.slice(0, 7).replace("-", "");
+export const currentMonth = () => new Intl.DateTimeFormat("sv-SE", {
+	timeZone: "Asia/Seoul", year: "numeric", month: "2-digit",
+}).format(new Date()).replace("-", "");
+export const monthLabel = (month: string) => month.slice(0, 4) + "." + month.slice(4);
+export const moveMonth = (month: string, offset: number) => {
+	const value = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(4)) - 1 + offset, 1));
+	const year = value.getUTCFullYear();
+	return year < 1000 || year > 9999 || (year === 9999 && value.getUTCMonth() === 11)
+		? month : String(year) + String(value.getUTCMonth() + 1).padStart(2, "0");
+};
+export function calendar(month: string) {
+	const year = Number(month.slice(0, 4));
+	const i = Number(month.slice(4)) - 1;
+	const start = new Date(Date.UTC(year, i, 1)).getUTCDay();
+	const length = new Date(Date.UTC(year, i + 1, 0)).getUTCDate();
+	return Array.from({length: Math.ceil((start + length) / 7) * 7}, (_, index) => {
+		const day = index - start + 1;
+		return day < 1 || day > length ? null : monthLabel(month).replace(".", "-") + "-" + String(day).padStart(2, "0");
+	});
+}
+
+export function usage(entries: Entry[]) {
+	return entries.reduce((state, row) => {
+		if (row.type === "INCOME") state.income += row.amount;
+		if (row.type === "EXPENSE") state.expense += row.amount;
+		if (row.type === "REFUND") state.expense -= row.amount;
+		return state;
+	}, {income: 0, expense: 0});
+}
+
+export function summarize(data: MonthData) {
+	const inMonth = (row: Entry) => dateKey(row.date) === data.month;
+	const isPurchase = (row: Entry) => row.type === "EXPENSE" || row.type === "REFUND";
+	const days = new Map<string, Entry[]>();
+	const byMethod = new Map<number, Entry[]>();
+	const monthUsage = data.entries.filter(row => row.type !== "CARD_PAYMENT" && inMonth(row));
+	for (const row of monthUsage) {
+		const list = days.get(row.date) ?? [];
+		list.push(row); days.set(row.date, list);
+	}
+	for (const row of data.entries) {
+		const list = byMethod.get(row.methodId) ?? [];
+		list.push(row); byMethod.set(row.methodId, list);
+	}
+	const methods = data.methods.map(method => {
+		const entries = byMethod.get(method.id) ?? [];
+		const cash = entries.filter(row => inMonth(row) &&
+			(row.type === "CARD_PAYMENT" || row.type === "INCOME" || (isPurchase(row) && !row.billMonth)));
+		const currentBill = entries.filter(row => isPurchase(row) && row.billMonth === data.month);
+		const allPaymentsForBill = entries.filter(row => row.type === "CARD_PAYMENT" && row.billMonth === data.month);
+		const paidMonths = new Set(cash.filter(row => row.type === "CARD_PAYMENT").map(row => row.billMonth));
+		const bill = entries.filter(row => isPurchase(row) && row.billMonth &&
+			(row.billMonth === data.month || paidMonths.has(row.billMonth)));
+		const pending = Math.max(0, usage(currentBill).expense - allPaymentsForBill.reduce((sum, row) => sum + row.amount, 0));
+		const income = cash.reduce((sum, row) => sum + (row.type === "INCOME" || row.type === "REFUND" ? row.amount : 0), 0);
+		const expense = cash.reduce((sum, row) => sum + (row.type === "EXPENSE" || row.type === "CARD_PAYMENT" ? row.amount : 0), 0);
+		return {method, cash, bill, pending, income, expense};
+	});
+	return {days, methods, monthlyUsage: usage(monthUsage), monthlyCash: methods.reduce((sum, row) => ({
+		income: sum.income + row.income, expense: sum.expense + row.expense, pending: sum.pending + row.pending,
+	}), {income: 0, expense: 0, pending: 0})};
+}

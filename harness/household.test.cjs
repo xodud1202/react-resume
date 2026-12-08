@@ -1,0 +1,35 @@
+const assert = require("node:assert/strict");
+const {calendar, moveMonth, summarize} = require("../src/components/household/month.ts");
+assert.equal(moveMonth("202612", 1), "202701");
+assert.ok(calendar("202802").includes("2028-02-29"));
+assert.ok(!calendar("202702").includes("2027-02-29"));
+const methods = [{id: 1, name: "Card"}, {id: 2, name: "Cash"}];
+const make = (id, methodId, type, date, amount, billMonth = null) =>
+	({id, methodId, type, date, amount, billMonth});
+const entries = [
+	make(1, 1, "EXPENSE", "2026-11-19", 30000, "202612"),
+	make(2, 1, "CARD_PAYMENT", "2026-12-16", 30000, "202612"),
+	make(3, 2, "EXPENSE", "2026-12-02", 5000),
+	make(4, 2, "INCOME", "2026-12-02", 12000),
+	make(5, 1, "EXPENSE", "2026-12-03", 6000, "202701"),
+	make(6, 1, "EXPENSE", "2026-12-04", 9000, "202701"),
+	make(7, 1, "REFUND", "2026-12-05", 1000, "202701"),
+	make(8, 2, "REFUND", "2026-12-06", 2000),
+	make(9, 1, "CARD_PAYMENT", "2027-02-02", 4000, "202701"),
+];
+const nov = summarize({month:"202611", methods, entries});
+assert.deepEqual(nov.monthlyUsage, {income: 0, expense: 30000});
+assert.equal(nov.monthlyCash.expense, 0);
+const dec = summarize({month:"202612", methods, entries});
+assert.deepEqual(dec.monthlyUsage, {income: 12000, expense: 17000});
+assert.deepEqual(dec.monthlyCash, {income: 14000, expense: 35000, pending: 0});
+assert.deepEqual(dec.days.get("2026-12-02").map(row => row.id), [3, 4]);
+assert.ok(!dec.days.has("2026-12-16"));
+assert.deepEqual(dec.methods[0].bill.map(row => row.id), [1]);
+const jan = summarize({month:"202701", methods, entries});
+assert.equal(jan.monthlyCash.pending, 10000);
+assert.equal(jan.monthlyCash.expense, 0);
+const feb = summarize({month:"202702", methods, entries});
+assert.equal(feb.monthlyCash.expense, 4000);
+assert.deepEqual(feb.methods[0].bill.map(row => row.id), [5,6,7]);
+console.log("Household month and totals verified.");

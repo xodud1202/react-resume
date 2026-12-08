@@ -54,6 +54,11 @@ const LANDING_MENU_BUTTON_LIST: LandingMenuButton[] = [
 		href: "/rich/calc",
 		description: "부자계산기 화면으로 이동합니다.",
 	},
+	{
+		label: "가계부",
+		href: "/work/household",
+		description: "가계부 화면으로 이동합니다.",
+	},
 ];
 
 /**
