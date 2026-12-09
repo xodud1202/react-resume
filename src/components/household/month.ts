@@ -90,3 +90,34 @@ export function summarize(data: MonthData) {
 		income: sum.income + row.income, expense: sum.expense + row.expense, pending: sum.pending + row.pending,
 	}), {income: 0, expense: 0, pending: 0})};
 }
+
+function groupEntries<Key>(rows: Entry[], keyOf: (row: Entry) => Key) {
+	const groups = new Map<Key, Entry[]>();
+	for (const row of rows) {
+		const key = keyOf(row);
+		const group = groups.get(key);
+		if (group) group.push(row);
+		else groups.set(key, [row]);
+	}
+	return groups;
+}
+
+const newestFirst = (a: Entry, b: Entry) => b.date.localeCompare(a.date) || b.id - a.id;
+
+export function groupDetailByMethod(rows: Entry[], methods: Method[]) {
+	const grouped = groupEntries(rows, row => row.methodId);
+	const known = sortMethods(methods).flatMap(method => {
+		const entries = grouped.get(method.id);
+		grouped.delete(method.id);
+		return entries ? [{id: method.id, name: method.name, rows: entries.sort(newestFirst)}] : [];
+	});
+	const unknown = [...grouped].sort(([a], [b]) => a - b)
+		.map(([id, entries]) => ({id, name: `결제수단 #${id}`, rows: entries.sort(newestFirst)}));
+	return [...known, ...unknown];
+}
+
+export function groupDetailByDate(rows: Entry[]) {
+	return [...groupEntries(rows, row => row.date)]
+		.sort(([a], [b]) => b.localeCompare(a))
+		.map(([date, entries]) => ({date, rows: entries.sort(newestFirst)}));
+}

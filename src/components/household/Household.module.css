@@ -20,47 +20,24 @@
 .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); margin-bottom:1rem; padding:.65rem 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
 .metric { display:flex; min-width:0; flex-direction:column; gap:.25rem; padding:.2rem .8rem; }
 .metric + .metric { border-left:1px solid var(--line); }
-.metric > span,.muted { color:var(--muted); font-size:.82rem; }
+.metric > span { color:var(--muted); font-size:.82rem; }
 .metric strong { font-size:clamp(.95rem,2.35vw,1.5rem); overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
 .panel,.detail,.notice { min-width:0; }
 .split { display:grid; grid-template-columns:minmax(17rem,2fr) minmax(0,3fr); gap:1.15rem; align-items:start; }
 .detail { border-left:1px solid var(--line); padding-left:1.15rem; min-height:14rem; }
 .panel h2,.detail h2,.modal h2 { font-size:1.05rem; font-weight:760; margin:0; }
-.muted { margin:.28rem 0 .7rem; }
-.methods,.records { list-style:none; padding:0; margin:0; }
-.methods li,.records li { border-bottom:1px solid var(--line); }
+.methods { list-style:none; padding:0; margin:0; }
+.methods li { border-bottom:1px solid var(--line); }
 .methods button { display:flex; width:100%; min-height:3.5rem; gap:.55rem; align-items:center; justify-content:space-between; text-align:left; padding:.55rem .64rem; border:0; border-left:2px solid transparent; }
 .methods button:hover,.methods button[aria-pressed=true] { background:var(--layer); }
 .methods button[aria-pressed=true] { border-left-color:var(--accent); }
 .methods strong { display:block; font-size:.91rem; overflow-wrap:anywhere; }
 .methods small { display:block; color:var(--muted); font-size:.75rem; margin-top:.15rem; overflow-wrap:anywhere; }
 .methodTotals { margin-left:auto; text-align:right; font-variant-numeric:tabular-nums; min-width:0; }
-.records li { display:grid; grid-template-columns:minmax(0,1fr) max-content; column-gap:.6rem; align-items:start; padding:.68rem 0; }
-.records li:last-child { border-bottom:0; }
-.recordContext { grid-area:2 / 1; display:flex; min-width:0; align-items:baseline; gap:.4rem; }
-.recordDate { flex:none; color:#fff; font-size:.92rem; font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.recordMethod { color:var(--muted); min-width:0; font-size:.75rem; overflow-wrap:anywhere; }
-.recordMain { grid-area:1 / 1; display:flex; min-width:0; align-items:baseline; gap:.4rem; }
-.recordCategory,.recordBusiness { color:var(--muted); font-size:.77rem; white-space:nowrap; }
-.recordCategory { flex:0 0 auto; max-width:40%; overflow:hidden; text-overflow:ellipsis; }
-.recordBusiness { flex:none; color:var(--accent); }
-.recordAmount { grid-area:1 / 2; justify-self:end; text-align:right; white-space:nowrap; font-size:.85rem; font-weight:700; font-variant-numeric:tabular-nums; }
-@media (width > 760px) {
-	.records li { grid-template-columns:max-content minmax(0,1fr) max-content; align-items:center; column-gap:.7rem; padding:.33rem 0; }
-	.recordContext { grid-area:1 / 1; }
-	.recordDate { font-size:.98rem; }
-	.recordMethod { display:none; }
-	.recordMain { grid-area:1 / 2; }
-	.recordAmount { grid-area:1 / 3; }
-}
 .expense { color:var(--out) !important; }
 .income { color:var(--in) !important; }
-.bill { border-top:1px solid var(--line); margin-top:.65rem; padding-top:.65rem; }
-.bill h3 { font-size:.92rem; font-weight:750; }
 .empty,.notice { color:var(--muted); padding:.8rem .25rem; border-bottom:1px solid var(--line); font-size:.85rem; margin:0; }
 .notice button { text-decoration:underline; color:var(--in); margin-inline-start:.4rem; }
-.calHeader { display:flex; justify-content:space-between; gap:.3rem; align-items:baseline; margin-bottom:.45rem; }
-.calHeader p { margin:0; }
 .grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:1px; background:var(--line); padding:1px; }
 .weekday { padding:.45rem 0; text-align:center; font-weight:700; color:var(--muted); font-size:.83rem; background:var(--layer); }
 .weekday:first-child { color:var(--out); }
@@ -85,9 +62,6 @@
 .formRow { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:.45rem; }
 .form label.check { flex-direction:row; min-height:2.6rem; align-items:center; gap:.4rem; }
 .check input { accent-color:var(--accent); width:1rem; height:1rem; }
-.recordTitle { display:block; min-width:0; overflow-wrap:anywhere; border:0; background:transparent; color:var(--text); padding:.15rem 0; text-align:left; font-weight:750; font-size:.91rem; text-decoration:none; }
-@media (width > 760px) { .recordTitle { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } }
-.recordTitle:hover { color:var(--accent); }
 .formError { color:var(--out); font-size:.85rem; margin:0; }
 @media (max-width:760px) {
 	.split { display:block; }
@@ -136,7 +110,6 @@
 .split,.grid { border-top:1px solid var(--line); }
 .split { grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); }
 .detail { padding-top:.6rem; }
-.detail .calHeader h2 { font-size:1.12rem; }
 .methodName { min-width:0; }
 .chevron { color:var(--muted); font-size:1.15rem; padding-inline:.12rem; }
 @media (width > 760px) {
@@ -148,7 +121,6 @@
 	.split { flex:1; min-height:13rem; align-items:stretch; }
 	.panel,.detailRecords { overflow-y:auto; overscroll-behavior-y:contain; }
 	.detail { display:flex; flex-direction:column; min-height:0; }
-	.detail > .calHeader,.detail > .muted { flex:none; }
 	.detailRecords { min-height:0; padding-inline:.15rem .55rem; }
 	.page .panel :focus-visible,.page .detailRecords :focus-visible,.panel:focus-visible,.detailRecords:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 }
@@ -184,7 +156,6 @@
 .category summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
 .categoryMeta { color:var(--muted); font-size:.75rem; }
 .category summary strong { font-variant-numeric:tabular-nums; }
-.category .records { padding-inline:clamp(.45rem,2vw,1rem); }
 .formActions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; }
 .formActions .primary { margin-left:auto; }
 .danger { min-height:2.6rem; border-radius:.45rem; padding:.38rem .72rem; font-size:.82rem; font-weight:750; border:1px solid #76434a; background:transparent; color:var(--out); }
@@ -197,3 +168,46 @@
 	.date .fullAmount { display:none; }
 	.date .compactAmount { display:inline; white-space:nowrap; }
 }
+
+/* 상세는 그룹 제목 → 거래명·보조 정보 → 오른쪽 금액 순서로 훑는다. */
+.detailDialog { width:min(40rem,calc(100% - 1.2rem)); overflow:hidden; }
+.detailDialog[open] { display:flex; }
+.detailDialog .modalBody { display:flex; flex-direction:column; min-width:0; min-height:0; width:100%; padding:0; }
+.detailDialog .modalHeader { flex:none; margin:0; padding:.55rem 1.1rem .2rem; gap:.55rem; }
+.detailDialog .modalHeader h2 { min-width:0; overflow-wrap:anywhere; font-size:clamp(1.05rem,3.3vw,1.28rem); }
+.detailDialog .modalHeader button { flex:none; }
+.detailWeekday { margin-left:.22rem; font-size:.8em; font-weight:600; color:var(--muted); }
+.detailToolbar { flex:none; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.4rem .7rem; padding:.3rem 0 .65rem; }
+.detailDialog .detailToolbar { padding-inline:1.1rem; }
+.detailToolbar .secondary { margin-left:auto; }
+.detailTotals { display:flex; min-width:0; flex-wrap:wrap; align-items:baseline; gap:.3rem .85rem; margin:0; color:var(--muted); font-size:.76rem; }
+.detailTotals strong { margin-inline-start:.24rem; color:var(--text); font-size:.89rem; font-variant-numeric:tabular-nums; }
+.detailDialog .detailRecords { flex:0 1 auto; overflow-y:auto; overscroll-behavior-y:contain; min-height:0; padding:0 1.1rem calc(.7rem + env(safe-area-inset-bottom,0px)); }
+.detailDialog .detailRecords:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.detailRecords .transactionRow:focus-visible,.transactionRow:focus-visible { outline-offset:-2px; }
+.detailEmpty { margin:0; padding:.95rem .3rem; color:var(--muted); font-size:.84rem; border-top:1px solid var(--line); }
+.cashSectionTitle { color:var(--muted); font-weight:650; font-size:.8rem; margin:.65rem 0 .35rem; }
+.cashSection + .cashSection { margin-top:1rem; padding-top:.2rem; border-top:1px solid var(--line); }
+.transactionGroups,.transactionRows { margin:0; padding:0; list-style:none; }
+.transactionGroups > li + li { margin-top:.5rem; }
+.transactionGroupHeader { display:flex; align-items:baseline; justify-content:space-between; gap:.65rem; padding:.42rem .6rem; border-radius:.28rem; background:var(--soft); }
+.transactionGroupHeader strong { color:var(--text); font-size:.83rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.transactionGroupHeader small { flex:none; font-size:.72rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+.transactionRows > li + li { border-top:1px solid var(--line); }
+.transactionRow { display:grid; width:100%; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:.4rem .7rem; min-height:2.75rem; border:0; padding:.56rem .6rem; text-align:left; border-radius:.25rem; }
+.transactionRow:hover { background:var(--soft); }
+.transactionMain { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:.42rem; min-width:0; }
+.transactionTitle { min-width:0; font-size:.9rem; font-weight:660; color:var(--text); overflow-wrap:anywhere; }
+.transactionMeta { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:.14rem .36rem; min-width:0; font-size:.73rem; color:var(--muted); overflow-wrap:anywhere; }
+.transactionMeta time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.transactionBusiness { color:var(--accent); white-space:nowrap; }
+.transactionAmount { white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums; font-weight:720; font-size:.88rem; }
+.categoryTransactions { padding:0 .5rem .6rem; }
+@media (max-width:760px) {
+	.detailDialog .modalHeader { padding-inline:.9rem; }
+	.detailDialog .detailToolbar,.detailDialog .detailRecords { padding-inline:.9rem; }
+	.transactionMain { flex-direction:column; gap:.12rem; }
+	.transactionRow { min-height:2.9rem; padding-inline:.45rem; }
+	.transactionGroupHeader { padding-inline:.45rem; }
+}
+.cashDetailTitle { flex:none; overflow-wrap:anywhere; }

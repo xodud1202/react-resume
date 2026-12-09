@@ -5,6 +5,7 @@ import {useRouter} from "next/router";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {refreshWorkSession, requestWorkClientApi} from "@/services/workApiService";
 import {calendar, categorySpending, currentMonth, monthLabel, moveMonth, summarize, usage, type Entry, type MonthData} from "@/components/household/month";
+import {DetailDate, GroupedDetails} from "@/components/household/HouseholdDetails";
 import {EntryForm, MethodForm, type SaveLedger} from "@/components/household/HouseholdForms";
 import s from "@/components/household/Household.module.css";
 
@@ -32,29 +33,6 @@ function CalendarAmount({value, sign, className}: {value: number; sign: string; 
 	</span>;
 }
 
-function Records({rows, data, onEdit, names = false}: {rows: Entry[]; data: MonthData; onEdit: (entry: Entry) => void; names?: boolean}) {
-	return rows.length === 0 ? <p className={s.empty}>표시할 내역이 없습니다.</p> : <ul className={s.records}>
-		{rows.map(row => {
-			const incoming = row.type === "INCOME" || row.type === "REFUND";
-			const date = row.date.replaceAll("-", ".");
-			const category = row.categoryCode && (data.categories[row.categoryCode] ?? row.categoryCode);
-			const method = names && data.methods.find(method => row.methodId === method.id)?.name;
-			const business = row.businessYn === "Y";
-			return <li key={row.id}>
-				<div className={s.recordContext}>
-					<time className={s.recordDate} dateTime={row.date}>{date}</time>
-					{method && <small className={s.recordMethod}>{method}</small>}
-				</div>
-				<div className={s.recordMain}>
-					<button type="button" className={s.recordTitle} onClick={() => onEdit(row)} title={row.description}>{row.description}</button>
-					{category && <span className={s.recordCategory} title={category}>{category}</span>}
-					{business && <span className={s.recordBusiness}>업무</span>}
-				</div>
-				<span className={s.recordAmount + " " + (incoming ? s.income : s.expense)}>{incoming ? "+" : "−"}{won(row.amount)}</span>
-			</li>;
-		})}
-	</ul>;
-}
 function Metric({label, amount, className}: {label: string; amount?: number; className?: string}) {
 	return <div className={s.metric}><span>{label}</span><strong className={className}>{amount === undefined ? "—" : won(amount)}</strong></div>;
 }
@@ -113,6 +91,7 @@ export default function HouseholdPage() {
 	const dayRows = day ? summary?.days.get(day) ?? [] : [];
 	const dayTotals = usage(dayRows);
 	const dialogOpen = Boolean(form || day || mobileDetail && detail);
+	const detailDialog = !form && (day || mobileDetail && detail);
 	useEffect(() => {
 		const node = dialog.current;
 		if (!node) return;
@@ -174,14 +153,20 @@ export default function HouseholdPage() {
 		<button type="button" className={s.primary} onClick={() => {close(); setForm({mode: "entry", kind: "EXPENSE"});}}>+ 내역 등록</button>
 	</>;
 	const cashDetail = current && detail && <>
-		<div className={s.calHeader}><h2>{detail.method.name}</h2>
-			<button type="button" className={s.secondary} onClick={() => {setFormError(""); setForm({mode: "method", id: detail.method.id});}}>설정 수정</button></div>
-		<p className={s.muted}>실제 출금 {won(detail.expense)} · 입금 {won(detail.income)}</p>
-		<div className={s.detailRecords} role="region" aria-label="카드 상세 내역 목록" tabIndex={0} key={month + ":" + detail.method.id}>
-			<Records rows={detail.cash} data={current} onEdit={editEntry} />
-			{detail.bill.length > 0 && <section className={s.bill}>
-				<h3>연결된 청구 상세</h3>
-				<Records rows={detail.bill} data={current} onEdit={editEntry} />
+		<div className={s.detailToolbar}>
+			<p className={s.detailTotals}><span>실제 출금 <strong className={detail.expense ? s.expense : undefined}>{won(detail.expense)}</strong></span>
+				<span>입금 <strong className={detail.income ? s.income : undefined}>{won(detail.income)}</strong></span></p>
+			<button type="button" className={s.secondary} onClick={() => {setFormError(""); setForm({mode: "method", id: detail.method.id});}}>설정 수정</button>
+		</div>
+		<div className={s.detailRecords} role="region" aria-label="결제수단 상세 내역 목록" tabIndex={0} key={month + ":" + detail.method.id}>
+			<section className={s.cashSection} aria-label="실제 입출금">
+				{detail.bill.length > 0 && detail.cash.length > 0 && <h3 className={s.cashSectionTitle}>실제 입출금</h3>}
+				{detail.cash.length > 0 ? <GroupedDetails groupBy="date" rows={detail.cash} data={current} onEdit={editEntry} />
+					: detail.bill.length === 0 && <p className={s.detailEmpty}>등록된 내역이 없습니다.</p>}
+			</section>
+			{detail.bill.length > 0 && <section className={s.cashSection} aria-label="연결된 청구 상세">
+				<h3 className={s.cashSectionTitle}>연결된 청구 상세</h3>
+				<GroupedDetails groupBy="date" rows={detail.bill} data={current} onEdit={editEntry} />
 			</section>}
 		</div>
 	</>;
@@ -253,14 +238,14 @@ export default function HouseholdPage() {
 									</ul>}
 							</div>
 							<section className={s.detail} aria-label="선택한 결제수단 상세">
-								{cashDetail ?? <p className={s.empty}>선택된 결제수단이 없습니다.</p>}
+								{detail ? <><h2 className={s.cashDetailTitle}>{detail.method.name}</h2>{cashDetail}</> : <p className={s.empty}>선택된 결제수단이 없습니다.</p>}
 							</section>
 						</div> : tab === "category" ? <div className={s.categories} key={month}>
 							{categories.length === 0 ? <p className={s.empty}>해당 월에 등록된 사용 내역이 없습니다.</p> : categories.map(group =>
 								<details key={group.code === null ? "uncategorized" : "category:" + group.code} className={s.category}>
 									<summary><span>{group.label}</span><span className={s.categoryMeta}>{group.rows.length}건</span>
 										<strong className={group.amount < 0 ? s.income : s.expense}>{won(group.amount)}</strong></summary>
-									<Records rows={group.rows} data={current} onEdit={editEntry} names />
+									<div className={s.categoryTransactions}><GroupedDetails groupBy="method" showDate hideCategory rows={group.rows} data={current} onEdit={editEntry} /></div>
 								</details>)}
 						</div> : <div className={s.grid} aria-label="월별 사용 달력">
 							{DOW.map(label => <div key={label} className={s.weekday}>{label}</div>)}
@@ -280,17 +265,26 @@ export default function HouseholdPage() {
 						</div>}
 				</section>
 				{current && <footer className={s.mobileActions} aria-label="가계부 등록 메뉴"><div>{registrationActions}</div></footer>}
-			<dialog ref={dialog} onCancel={event => {event.preventDefault(); if (!saving && !form) close();}} className={s.modal} aria-labelledby="ledger-modal-title"
+			<dialog ref={dialog} onCancel={event => {event.preventDefault(); if (!saving && !form) close();}} className={detailDialog ? s.modal + " " + s.detailDialog : s.modal} aria-labelledby="ledger-modal-title"
 				onClick={event => {if (event.target === event.currentTarget && !saving && !form) close();}}>
 				<div className={s.modalBody}>
 					<div className={s.modalHeader}><h2 id="ledger-modal-title">{form?.mode === "method" ? (form.id ? "결제수단 설정 수정" : "카드·결제수단 등록")
-						: form?.mode === "entry" ? (form.entry ? "내역 수정" : "내역 등록") : day ? day.replaceAll("-", ".") + " 상세 내역" : "결제수단 상세"}</h2>
+						: form?.mode === "entry" ? (form.entry ? "내역 수정" : "내역 등록") : day ? <DetailDate date={day} /> : detail?.method.name ?? "결제수단 상세"}</h2>
 					<button type="button" aria-label="닫기" disabled={saving} onClick={() => form?.mode === "entry" && form.entry ? dismissForm() : close()}>×</button></div>
 					{form?.mode === "method" && current ? <MethodForm key={form.id ?? "new"} method={current.methods.find(item => item.id === form.id)} nextOrder={Math.min(2147483647, 1 + Math.max(0, ...current.methods.map(item => item.displayOrder ?? 0)))} busy={saving} error={formError} save={save} />
 						: form?.mode === "entry" && current ? <EntryForm key={form.entry?.id ?? "new"} entry={form.entry} data={current} day={form.date} methodId={form.id} kind={form.kind} busy={saving} error={formError} save={save} removeEntry={removeEntry} />
-						: day && current ? <><div className={s.calHeader}><p className={s.muted}>사용 {won(dayTotals.expense)} · 입금 {won(dayTotals.income)}</p>
-							<button type="button" className={s.secondary} onClick={() => {setFormError("");setForm({mode: "entry", date: day, kind: "EXPENSE"});}}>이 날짜에 등록</button></div>
-							<Records rows={dayRows} data={current} onEdit={editEntry} names /></> : cashDetail}
+						: day && current ? <>
+							<div className={s.detailToolbar}>
+								<p className={s.detailTotals}>
+									{(dayTotals.expense !== 0 || dayRows.some(row => row.type !== "INCOME")) && <span>사용 <strong className={dayTotals.expense < 0 ? s.income : s.expense}>{won(dayTotals.expense)}</strong></span>}
+									{dayTotals.income > 0 && <span>입금 <strong className={s.income}>{won(dayTotals.income)}</strong></span>}
+								</p>
+								<button type="button" className={s.secondary} onClick={() => {setFormError("");setForm({mode: "entry", date: day, kind: "EXPENSE"});}}>이 날짜에 등록</button>
+							</div>
+							<div className={s.detailRecords} role="region" aria-label="선택한 날짜의 상세 내역" tabIndex={0}>
+								<GroupedDetails groupBy="method" rows={dayRows} data={current} onEdit={editEntry} />
+							</div>
+						</> : mobileDetail ? cashDetail : null}
 				</div>
 			</dialog>
 		</main></div>
