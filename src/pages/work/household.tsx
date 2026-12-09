@@ -17,7 +17,6 @@ export const getServerSideProps: GetServerSideProps = async ({req, res}) => {
 	}
 	return {props: {}};
 };
-const TYPE = {EXPENSE: "사용", REFUND: "환불", INCOME: "입금", CARD_PAYMENT: "카드 대금"};
 const METHOD: Record<string, string> = {CREDIT: "신용카드", CHECK: "체크카드", HIPASS: "하이패스", TRANSFER: "계좌이체", CASH: "현금"};
 type LedgerTab = "usage" | "cash" | "category";
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -37,15 +36,17 @@ function Records({rows, data, onEdit, names = false}: {rows: Entry[]; data: Mont
 	return rows.length === 0 ? <p className={s.empty}>표시할 내역이 없습니다.</p> : <ul className={s.records}>
 		{rows.map(row => {
 			const incoming = row.type === "INCOME" || row.type === "REFUND";
+			const date = row.date.replaceAll("-", ".");
+			const category = row.categoryCode && (data.categories[row.categoryCode] ?? row.categoryCode);
+			const method = names && data.methods.find(method => row.methodId === method.id)?.name;
+			const business = row.businessYn === "Y";
 			return <li key={row.id}>
-				<div><button type="button" className={s.recordTitle} onClick={() => onEdit(row)} title="내역 수정">{row.description}</button><small>{[
-					row.date.replaceAll("-", "."), TYPE[row.type],
-					row.billMonth && "청구 " + monthLabel(row.billMonth),
-					names && data.methods.find(method => row.methodId === method.id)?.name,
-					row.categoryCode && (data.categories[row.categoryCode] ?? row.categoryCode),
-					row.businessYn === "Y" && "업무",
-				].filter(Boolean).join(" · ")}</small></div>
-				<span className={incoming ? s.income : s.expense}>{incoming ? "+" : "−"}{won(row.amount)}</span>
+				<time className={s.recordDate} dateTime={row.date}>{date}</time>
+				<button type="button" className={s.recordTitle} onClick={() => onEdit(row)} title={row.description}>{row.description}</button>
+				<span className={s.recordCategory} title={category || undefined}>{category}</span>
+				{business && <span className={s.recordBusiness}>업무</span>}
+				<small className={s.recordMobileMeta}>{[date, method, category, business && "업무"].filter(Boolean).join(" · ")}</small>
+				<span className={s.recordAmount + " " + (incoming ? s.income : s.expense)}>{incoming ? "+" : "−"}{won(row.amount)}</span>
 			</li>;
 		})}
 	</ul>;
