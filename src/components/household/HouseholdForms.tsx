@@ -1,9 +1,12 @@
-import {useState, type FormEvent} from "react";
+import {useState, type ChangeEvent, type FormEvent} from "react";
 import {sortMethods, type Method, type MonthData} from "./month";
 import s from "./Household.module.css";
 
 const METHOD_NAMES = {CREDIT: "신용카드", CHECK: "체크카드", HIPASS: "후불 하이패스", TRANSFER: "계좌이체", CASH: "현금"};
 const ENTRY_NAMES = {EXPENSE: "사용·지출", REFUND: "환불", INCOME: "입금", CARD_PAYMENT: "카드 대금 납부"};
+const MAX_AMOUNT = 999999999999999;
+const groupWon = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const ungroupWon = (text: string) => text.replace(/[,\s]/g, "");
 const today = () => new Intl.DateTimeFormat("sv-SE", {
 	timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
 }).format(new Date());
@@ -51,18 +54,54 @@ export function EntryForm({data, day, methodId, kind, busy, error, save}: State 
 	data: MonthData; day?: string; methodId?: number; kind: keyof typeof ENTRY_NAMES;
 }) {
 	const [type, setType] = useState<keyof typeof ENTRY_NAMES>(kind);
+	const [amountText, setAmountText] = useState("");
 	const isPurchase = type === "EXPENSE" || type === "REFUND";
 	const active = sortMethods(data.methods).filter(item => item.activeYn !== "N");
 	const methods = type === "CARD_PAYMENT" ? active.filter(item => item.paymentDay != null && item.cutoffDay != null && item.monthsBefore != null) : active;
 	const current = today();
 	const chosenMonth = data.month.slice(0, 4) + "-" + data.month.slice(4);
+	function changeAmount(event: ChangeEvent<HTMLInputElement>) {
+		const input = event.currentTarget;
+		const raw = input.value;
+		const previousDigits = ungroupWon(amountText);
+		let digits = ungroupWon(raw);
+		let leftDigits = raw.slice(0, input.selectionStart ?? raw.length).replace(/\D/g, "").length;
+
+		if (!/^\d*$/.test(digits) || digits.length > String(MAX_AMOUNT).length) {
+			digits = previousDigits;
+			leftDigits = Math.min(leftDigits, digits.length);
+		} else if (raw !== amountText && digits === previousDigits) {
+			// 쉼표만 지워졌다면 삭제 방향의 숫자를 지워 같은 위치에서 막히지 않게 한다.
+			const inputType = (event.nativeEvent as InputEvent).inputType;
+			if (inputType === "deleteContentBackward" && leftDigits > 0) {
+				digits = digits.slice(0, leftDigits - 1) + digits.slice(leftDigits);
+				leftDigits--;
+			} else if (inputType === "deleteContentForward") {
+				digits = digits.slice(0, leftDigits) + digits.slice(leftDigits + 1);
+			}
+		}
+
+		const display = groupWon(digits);
+		let caret = 0;
+		for (let remaining = leftDigits; remaining > 0 && caret < display.length; caret++) {
+			if (display[caret] !== ",") remaining--;
+		}
+		// React 값 반영 전에 표시와 커서를 함께 맞춰 중간 숫자도 수정할 수 있게 한다.
+		if (input.value !== display) {
+			input.value = display;
+			input.setSelectionRange(caret, caret);
+		}
+		setAmountText(display);
+	}
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
 		const date = value(form, "date");
+		const amount = Number(ungroupWon(value(form, "amount")));
+		if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_AMOUNT) return;
 		void save("/entries", "POST", {
 			methodId: Number(value(form, "methodId")), type, date,
-			description: value(form, "description"), amount: Number(value(form, "amount")),
+			description: value(form, "description"), amount,
 			billMonth: type === "CARD_PAYMENT" ? value(form, "billMonth").replace("-", "") : null,
 			categoryCode: isPurchase ? value(form, "categoryCode") : null,
 			business: isPurchase && form.has("business"), memo: value(form, "memo"),
@@ -85,7 +124,8 @@ export function EntryForm({data, day, methodId, kind, busy, error, save}: State 
 		{methods.length === 0 && <p className={s.muted}>{type === "CARD_PAYMENT" ? "등록된 후불 카드가 없습니다." : "등록된 결제수단이 없습니다."}</p>}
 		{type === "CARD_PAYMENT" && <label>납부 대상 청구월<input name="billMonth" type="month" min="1000-01" max="9999-12" defaultValue={chosenMonth} required /></label>}
 		<label>내역 제목<input name="description" required maxLength={200} placeholder="예: 장보기" /></label>
-		<label>금액 (원)<input name="amount" type="number" inputMode="numeric" required min={1} max={999999999999999} step={1} placeholder="0" /></label>
+		<label>금액 (원)<input name="amount" type="text" inputMode="numeric" required pattern="[0-9,]*[1-9][0-9,]*"
+			placeholder="0" value={amountText} onChange={changeAmount} /></label>
 		{isPurchase && <div className={s.formRow}>
 			<label>카테고리<select name="categoryCode"><option value="">미분류</option>
 				{Object.entries(data.categories).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
