@@ -159,18 +159,19 @@ export default function HouseholdPage() {
 	return <>
 		<Head><title>가계부</title><meta name="robots" content="noindex,nofollow" /></Head>
 		<div className={s.page}>
-			<main className={s.shell}>
+			<main className={s.shell} aria-label="가계부">
 				<header className={s.workspaceHeader}>
-					<div>
-						<Link href="/" className={s.home}>‹ 메인 메뉴</Link>
-						<h1>가계부</h1>
-					</div>
+					<nav aria-label="가계부 보기" className={s.tabs}>
+						<button type="button" aria-pressed={tab === "cash"} onClick={() => {close(); setTab("cash");}}>월별 입출금 내역</button>
+						<button type="button" aria-pressed={tab === "usage"} onClick={() => {close(); setTab("usage");}}>월별 사용 내역</button>
+					</nav>
 					{current && <div className={s.desktopActions}>{registrationActions}</div>}
+					<Link href="/" className={s.home} aria-label="메인 메뉴로 이동" title="메인 메뉴">
+						<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+							<path d="M3 10.5 12 3l9 7.5M5 9v11h14V9m-10 11v-6h6v6" />
+						</svg>
+					</Link>
 				</header>
-				<nav aria-label="가계부 보기" className={s.tabs}>
-					<button type="button" aria-pressed={tab === "cash"} onClick={() => {close(); setTab("cash");}}>월별 입출금 내역</button>
-					<button type="button" aria-pressed={tab === "usage"} onClick={() => {close(); setTab("usage");}}>월별 사용 내역</button>
-				</nav>
 				{notice && <p role="status" className={s.saveNotice}>{notice}</p>}
 				<div className={s.metrics} aria-label="선택한 달 합계" aria-busy={!summary && !failure}>
 					{tab === "cash" ? <>

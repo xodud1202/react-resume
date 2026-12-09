@@ -1,7 +1,7 @@
 .page { --bg:#0d0e10; --layer:#151619; --soft:#1a1c20; --line:#2c2e34; --text:#f0f0f3; --muted:#a6a8b1; --accent:#c5b8ff; --in:#a9c8ff; --out:#ff9ea8; min-height:100svh; background:var(--bg); color:var(--text); color-scheme:dark; padding:clamp(.8rem,3vw,2.5rem); font-family:system-ui,sans-serif; }
 .shell { margin:0 auto; max-width:69rem; }
-.home { color:var(--muted); font-size:.84rem; text-decoration:none; }
-.home:hover { color:var(--text); }
+.home { display:grid; place-items:center; flex:none; width:2.75rem; height:2.75rem; border:1px solid var(--line); border-radius:.45rem; color:var(--text); text-decoration:none; }
+.home:hover { background:var(--soft); }
 .month { display:inline-flex; flex:none; align-items:center; gap:.15rem; border:1px solid var(--line); border-radius:.55rem; padding:.12rem; }
 .month time { min-width:5.2rem; text-align:center; font-size:1.06rem; font-weight:750; font-variant-numeric:tabular-nums; }
 .month button,.modalHeader button { width:2.65rem; height:2.65rem; border:0; border-radius:.38rem; background:transparent; font-size:1.58rem; color:inherit; }
@@ -93,11 +93,10 @@
 /* 읽는 흐름: 상단 메뉴 → 월 합계 → 조회 월 → 목록 또는 달력. */
 .page { --bg:#0d0e10; --layer:#151619; --soft:#1c1e23; --line:#2c2e34; --text:#f0f0f3; --muted:#a6a8b1; --accent:#c5b8ff; --in:#a9c8ff; --out:#ff9ea8; --bottom-actions:4.55rem; padding:clamp(.9rem,3vw,2.1rem); }
 .shell { max-width:70rem; }
-.workspaceHeader { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.3rem 0 1rem; }
-.workspaceHeader h1 { font-size:clamp(1.62rem,4vw,2.35rem); line-height:1.12; font-weight:780; margin:.35rem 0 0; letter-spacing:-.045em; }
-.desktopActions { display:flex; gap:.5rem; align-self:flex-start; }
+.workspaceHeader { display:flex; align-items:center; gap:.5rem; border-bottom:1px solid var(--line); margin-bottom:.2rem; }
+.desktopActions { display:flex; gap:.5rem; }
 .mobileActions { display:none; }
-.tabs { margin-bottom:.2rem; }
+.tabs { flex:1; min-width:0; margin-bottom:0; border-bottom:0; }
 .tabs button { min-height:2.85rem; }
 .saveNotice { margin:.6rem 0 0; color:var(--in); font-size:.84rem; }
 .metrics { border-top:0; margin:0 0 .65rem; padding:.78rem 0; }
@@ -124,7 +123,6 @@
 .chevron { color:var(--muted); font-size:1.15rem; padding-inline:.12rem; }
 @media (max-width:760px) {
 	.page { padding-bottom:calc(var(--bottom-actions) + env(safe-area-inset-bottom,0px) + 1rem); }
-	.workspaceHeader { padding-bottom:.58rem; }
 	.desktopActions { display:none; }
 	.mobileActions { position:fixed; inset:auto 0 0; z-index:10; display:block; background:#151619; border-top:1px solid var(--line); padding:.55rem max(.9rem,env(safe-area-inset-right,0px)) calc(.55rem + env(safe-area-inset-bottom,0px)) max(.9rem,env(safe-area-inset-left,0px)); }
 	.mobileActions > div { width:min(100%,32rem); margin-inline:auto; display:grid; grid-template-columns:1fr 1fr; gap:.55rem; }
