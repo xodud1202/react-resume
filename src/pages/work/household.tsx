@@ -41,11 +41,15 @@ function Records({rows, data, onEdit, names = false}: {rows: Entry[]; data: Mont
 			const method = names && data.methods.find(method => row.methodId === method.id)?.name;
 			const business = row.businessYn === "Y";
 			return <li key={row.id}>
-				<time className={s.recordDate} dateTime={row.date}>{date}</time>
-				<button type="button" className={s.recordTitle} onClick={() => onEdit(row)} title={row.description}>{row.description}</button>
-				<span className={s.recordCategory} title={category || undefined}>{category}</span>
-				{business && <span className={s.recordBusiness}>업무</span>}
-				<small className={s.recordMobileMeta}>{[date, method, category, business && "업무"].filter(Boolean).join(" · ")}</small>
+				<div className={s.recordContext}>
+					<time className={s.recordDate} dateTime={row.date}>{date}</time>
+					{method && <small className={s.recordMethod}>{method}</small>}
+				</div>
+				<div className={s.recordMain}>
+					<button type="button" className={s.recordTitle} onClick={() => onEdit(row)} title={row.description}>{row.description}</button>
+					{category && <span className={s.recordCategory} title={category}>{category}</span>}
+					{business && <span className={s.recordBusiness}>업무</span>}
+				</div>
 				<span className={s.recordAmount + " " + (incoming ? s.income : s.expense)}>{incoming ? "+" : "−"}{won(row.amount)}</span>
 			</li>;
 		})}
