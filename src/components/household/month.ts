@@ -2,7 +2,7 @@ export interface Method { id: number; name: string; type: string; paymentDay: nu
 export interface Entry {
 	id: number; methodId: number; type: "EXPENSE" | "REFUND" | "INCOME" | "CARD_PAYMENT";
 	date: string; description: string; amount: number; billMonth: string | null;
-	categoryCode: string | null; businessYn: string;
+	categoryCode: string | null; businessYn: string; memo?: string | null;
 }
 export interface MonthData { month: string; methods: Method[]; entries: Entry[]; categories: Record<string, string> }
 

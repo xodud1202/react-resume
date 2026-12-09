@@ -1,5 +1,5 @@
 import {useState, type ChangeEvent, type FormEvent} from "react";
-import {sortMethods, type Method, type MonthData} from "./month";
+import {monthLabel, sortMethods, type Entry, type Method, type MonthData} from "./month";
 import s from "./Household.module.css";
 
 const METHOD_NAMES = {CREDIT: "신용카드", CHECK: "체크카드", HIPASS: "후불 하이패스", TRANSFER: "계좌이체", CASH: "현금"};
@@ -50,14 +50,18 @@ export function MethodForm({method, nextOrder, busy, error, save}: State & {meth
 	</form>;
 }
 
-export function EntryForm({data, day, methodId, kind, busy, error, save}: State & {
-	data: MonthData; day?: string; methodId?: number; kind: keyof typeof ENTRY_NAMES;
+export function EntryForm({data, day, methodId, kind, entry, busy, error, save}: State & {
+	data: MonthData; day?: string; methodId?: number; kind: keyof typeof ENTRY_NAMES; entry?: Entry;
 }) {
-	const [type, setType] = useState<keyof typeof ENTRY_NAMES>(kind);
-	const [amountText, setAmountText] = useState("");
+	const [type, setType] = useState<keyof typeof ENTRY_NAMES>(entry?.type ?? kind);
+	const [amountText, setAmountText] = useState(() => entry ? groupWon(String(entry.amount)) : "");
 	const isPurchase = type === "EXPENSE" || type === "REFUND";
-	const active = sortMethods(data.methods).filter(item => item.activeYn !== "N");
-	const methods = type === "CARD_PAYMENT" ? active.filter(item => item.paymentDay != null && item.cutoffDay != null && item.monthsBefore != null) : active;
+	const methods = sortMethods(data.methods).filter(item => {
+		if (item.id === entry?.methodId && type === entry.type) return true;
+		return item.activeYn !== "N" && (type !== "CARD_PAYMENT"
+			|| (item.paymentDay != null && item.cutoffDay != null && item.monthsBefore != null));
+	});
+	const initialMethod = entry?.methodId ?? methodId;
 	const current = today();
 	const chosenMonth = data.month.slice(0, 4) + "-" + data.month.slice(4);
 	function changeAmount(event: ChangeEvent<HTMLInputElement>) {
@@ -99,13 +103,13 @@ export function EntryForm({data, day, methodId, kind, busy, error, save}: State 
 		const date = value(form, "date");
 		const amount = Number(ungroupWon(value(form, "amount")));
 		if (!Number.isSafeInteger(amount) || amount < 1 || amount > MAX_AMOUNT) return;
-		void save("/entries", "POST", {
+		void save(entry ? "/entries/" + entry.id : "/entries", entry ? "PUT" : "POST", {
 			methodId: Number(value(form, "methodId")), type, date,
 			description: value(form, "description"), amount,
 			billMonth: type === "CARD_PAYMENT" ? value(form, "billMonth").replace("-", "") : null,
 			categoryCode: isPurchase ? value(form, "categoryCode") : null,
 			business: isPurchase && form.has("business"), memo: value(form, "memo"),
-		}, date.slice(0, 7).replace("-", ""));
+		}, entry ? undefined : date.slice(0, 7).replace("-", ""));
 	}
 	return <form className={s.form} onSubmit={submit}>
 		<div className={s.formRow}>
@@ -114,26 +118,27 @@ export function EntryForm({data, day, methodId, kind, busy, error, save}: State 
 			</select></label>
 			<label>{type === "CARD_PAYMENT" ? "실제 출금일" : type === "INCOME" ? "입금일" : type === "REFUND" ? "환불일" : "사용일"}
 				<input name="date" type="date" min="1000-01-01" max={current} required
-					defaultValue={day && day <= current ? day : chosenMonth === current.slice(0, 7) || chosenMonth > current.slice(0, 7) ? current : chosenMonth + "-01"} />
+					defaultValue={entry?.date ?? (day && day <= current ? day : chosenMonth >= current.slice(0, 7) ? current : chosenMonth + "-01")} />
 			</label>
 		</div>
-		<label>결제수단<select name="methodId" key={type} required defaultValue={methods.some(item => item.id === methodId) ? methodId : ""}>
+		<label>결제수단<select name="methodId" key={type} required defaultValue={methods.some(item => item.id === initialMethod) ? initialMethod : ""}>
 			<option value="" disabled>선택해 주세요</option>
 			{methods.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
 		</select></label>
 		{methods.length === 0 && <p className={s.muted}>{type === "CARD_PAYMENT" ? "등록된 후불 카드가 없습니다." : "등록된 결제수단이 없습니다."}</p>}
-		{type === "CARD_PAYMENT" && <label>납부 대상 청구월<input name="billMonth" type="month" min="1000-01" max="9999-12" defaultValue={chosenMonth} required /></label>}
-		<label>내역 제목<input name="description" required maxLength={200} placeholder="예: 장보기" /></label>
+		{type === "CARD_PAYMENT" && <label>납부 대상 청구월<input name="billMonth" type="month" min="1000-01" max="9999-12" defaultValue={entry?.billMonth ? monthLabel(entry.billMonth).replace(".", "-") : chosenMonth} required /></label>}
+		<label>내역 제목<input name="description" required maxLength={200} defaultValue={entry?.description} placeholder="예: 장보기" /></label>
 		<label>금액 (원)<input name="amount" type="text" inputMode="numeric" required pattern="[0-9,]*[1-9][0-9,]*"
 			placeholder="0" value={amountText} onChange={changeAmount} /></label>
 		{isPurchase && <div className={s.formRow}>
-			<label>카테고리<select name="categoryCode"><option value="">미분류</option>
+			<label>카테고리<select name="categoryCode" defaultValue={entry?.categoryCode ?? ""}><option value="">미분류</option>
+				{entry?.categoryCode && !(entry.categoryCode in data.categories) && <option value={entry.categoryCode}>{entry.categoryCode}</option>}
 				{Object.entries(data.categories).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
 			</select></label>
-			<label className={s.check}><input type="checkbox" name="business" />업무 지출</label>
+			<label className={s.check}><input type="checkbox" name="business" defaultChecked={entry?.businessYn === "Y"} />업무 지출</label>
 		</div>}
-		<label>메모<textarea name="memo" maxLength={500} rows={2} /></label>
+		<label>메모<textarea name="memo" maxLength={500} rows={2} defaultValue={entry?.memo ?? ""} /></label>
 		{error && <p role="alert" className={s.formError}>{error}</p>}
-		<button className={s.primary} type="submit" disabled={busy || methods.length === 0}>{busy ? "저장 중…" : "내역 저장"}</button>
+		<button className={s.primary} type="submit" disabled={busy || methods.length === 0}>{busy ? "저장 중…" : entry ? "수정 저장" : "내역 저장"}</button>
 	</form>;
 }
