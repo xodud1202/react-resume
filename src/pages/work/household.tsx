@@ -163,16 +163,18 @@ export default function HouseholdPage() {
 		<div className={s.calHeader}><h2>{detail.method.name}</h2>
 			<button type="button" className={s.secondary} onClick={() => {setFormError(""); setForm({mode: "method", id: detail.method.id});}}>설정 수정</button></div>
 		<p className={s.muted}>실제 출금 {won(detail.expense)} · 입금 {won(detail.income)}</p>
-		<Records rows={detail.cash} data={current} onEdit={editEntry} />
-		{detail.bill.length > 0 && <section className={s.bill}>
-			<h3>연결된 청구 상세</h3>
-			<Records rows={detail.bill} data={current} onEdit={editEntry} />
-		</section>}
+		<div className={s.detailRecords} role="region" aria-label="카드 상세 내역 목록" tabIndex={0} key={month + ":" + detail.method.id}>
+			<Records rows={detail.cash} data={current} onEdit={editEntry} />
+			{detail.bill.length > 0 && <section className={s.bill}>
+				<h3>연결된 청구 상세</h3>
+				<Records rows={detail.bill} data={current} onEdit={editEntry} />
+			</section>}
+		</div>
 	</>;
 
 	return <>
 		<Head><title>가계부</title><meta name="robots" content="noindex,nofollow" /></Head>
-		<div className={s.page}>
+		<div className={tab === "cash" ? s.page + " " + s.cashPage : s.page}>
 			<main className={s.shell} aria-label="가계부">
 				<header className={s.workspaceHeader}>
 					<nav aria-label="가계부 보기" className={s.tabs}>
@@ -215,7 +217,7 @@ export default function HouseholdPage() {
 					{failure ? <div className={s.notice} role="alert">{failure} <button type="button" onClick={() => {setFailure(""); setReload(x => x + 1);}}>다시 시도</button></div>
 						: !current || !summary ? <p role="status" className={s.notice}>내역을 불러오는 중…</p>
 						: tab === "cash" ? <div className={s.split}>
-							<div className={s.panel}>
+							<div className={s.panel} role="region" aria-label="결제수단 목록" tabIndex={0}>
 								{summary.methods.length === 0 ? <p className={s.empty}>등록된 결제수단이 없습니다.</p>
 									: <ul className={s.methods}>
 										{summary.methods.map(item => <li key={item.method.id}>
