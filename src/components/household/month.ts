@@ -37,6 +37,21 @@ export function usage(entries: Entry[]) {
 	}, {income: 0, expense: 0});
 }
 
+export function categorySpending(data: MonthData) {
+	const groups = new Map<string | null, {code: string | null; label: string; amount: number; rows: Entry[]}>();
+	for (const row of data.entries) {
+		if (dateKey(row.date) !== data.month || (row.type !== "EXPENSE" && row.type !== "REFUND")) continue;
+		const code = row.categoryCode || null;
+		const label = code ? (Object.prototype.hasOwnProperty.call(data.categories, code) ? data.categories[code] : code) : "미분류";
+		const group = groups.get(code) ?? {code, label, amount: 0, rows: []};
+		group.amount += row.type === "REFUND" ? -row.amount : row.amount;
+		group.rows.push(row);
+		groups.set(code, group);
+	}
+	return [...groups.values()].map(group => ({...group, rows: group.rows.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)}))
+		.sort((a, b) => b.amount - a.amount || a.label.localeCompare(b.label, "ko") || (a.code ?? "").localeCompare(b.code ?? ""));
+}
+
 export function sortMethods(methods: Method[]) {
 	// 이전 API 응답에 표시 순서가 없으면 서버가 보내 준 순서를 유지합니다.
 	if (methods.some(method => method.displayOrder == null)) return methods;

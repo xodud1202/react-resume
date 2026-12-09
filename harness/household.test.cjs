@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const {calendar, moveMonth, summarize, sortMethods} = require("../src/components/household/month.ts");
+const {calendar, categorySpending, moveMonth, summarize, sortMethods} = require("../src/components/household/month.ts");
 assert.equal(moveMonth("202612", 1), "202701");
 assert.ok(calendar("202802").includes("2028-02-29"));
 assert.ok(!calendar("202702").includes("2027-02-29"));
@@ -33,4 +33,12 @@ assert.equal(jan.monthlyCash.expense, 0);
 const feb = summarize({month:"202702", methods, entries});
 assert.equal(feb.monthlyCash.expense, 4000);
 assert.deepEqual(feb.methods[0].bill.map(row => row.id), [5,6,7]);
-console.log("Household month and totals verified.");
+const categories = {FOOD:"외식", SHOP:"쇼핑", TRAVEL:"교통"};
+const categoryEntries = entries.map(row => ({...row, categoryCode: ({1:"FOOD",3:"SHOP",5:"TRAVEL",6:"TRAVEL",7:"TRAVEL"})[row.id] ?? null}));
+const grouped = categorySpending({month:"202612", methods, entries:categoryEntries, categories});
+assert.deepEqual(grouped.map(({label, amount, rows}) => [label, amount, rows.map(row => row.id)]), [
+	["교통",14000,[7,6,5]], ["쇼핑",5000,[3]], ["미분류",-2000,[8]],
+]);
+assert.deepEqual(categorySpending({month:"202611", methods, entries:categoryEntries, categories}).map(row => [row.code,row.amount]), [["FOOD",30000]]);
+assert.deepEqual(categorySpending({month:"202701", methods, entries:categoryEntries, categories}), []);
+console.log("Household month, totals and category spending verified.");

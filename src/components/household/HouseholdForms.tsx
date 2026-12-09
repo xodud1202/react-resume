@@ -1,4 +1,4 @@
-import {useState, type ChangeEvent, type FormEvent} from "react";
+import {useEffect, useRef, useState, type ChangeEvent, type FormEvent} from "react";
 import {monthLabel, sortMethods, type Entry, type Method, type MonthData} from "./month";
 import s from "./Household.module.css";
 
@@ -50,10 +50,13 @@ export function MethodForm({method, nextOrder, busy, error, save}: State & {meth
 	</form>;
 }
 
-export function EntryForm({data, day, methodId, kind, entry, busy, error, save}: State & {
-	data: MonthData; day?: string; methodId?: number; kind: keyof typeof ENTRY_NAMES; entry?: Entry;
+export function EntryForm({data, day, methodId, kind, entry, busy, error, save, removeEntry}: State & {
+	data: MonthData; day?: string; methodId?: number; kind: keyof typeof ENTRY_NAMES; entry?: Entry; removeEntry: (entry: Entry) => Promise<void>;
 }) {
 	const [type, setType] = useState<keyof typeof ENTRY_NAMES>(entry?.type ?? kind);
+	const [confirmDelete, setConfirmDelete] = useState(false);
+	const cancelDelete = useRef<HTMLButtonElement>(null);
+	useEffect(() => {if (confirmDelete) cancelDelete.current?.focus();}, [confirmDelete]);
 	const [amountText, setAmountText] = useState(() => entry ? groupWon(String(entry.amount)) : "");
 	const isPurchase = type === "EXPENSE" || type === "REFUND";
 	const methods = sortMethods(data.methods).filter(item => {
@@ -99,6 +102,7 @@ export function EntryForm({data, day, methodId, kind, entry, busy, error, save}:
 	}
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		if (confirmDelete || busy) return;
 		const form = new FormData(event.currentTarget);
 		const date = value(form, "date");
 		const amount = Number(ungroupWon(value(form, "amount")));
@@ -139,6 +143,15 @@ export function EntryForm({data, day, methodId, kind, entry, busy, error, save}:
 		</div>}
 		<label>메모<textarea name="memo" maxLength={500} rows={2} defaultValue={entry?.memo ?? ""} /></label>
 		{error && <p role="alert" className={s.formError}>{error}</p>}
-		<button className={s.primary} type="submit" disabled={busy || methods.length === 0}>{busy ? "저장 중…" : entry ? "수정 저장" : "내역 저장"}</button>
+		{entry && confirmDelete ? <div className={s.deleteConfirm} role="group" aria-label="내역 삭제 확인">
+			<p role="alert"><strong>{entry.description}</strong> ({groupWon(String(entry.amount))}원)을 삭제할까요? 삭제하면 되돌릴 수 없습니다.</p>
+			<div className={s.formActions}>
+				<button type="button" ref={cancelDelete} className={s.secondary} disabled={busy} onClick={() => setConfirmDelete(false)}>삭제 취소</button>
+				<button type="button" className={s.danger} disabled={busy} onClick={() => void removeEntry(entry)}>{busy ? "삭제 중…" : "삭제 확정"}</button>
+			</div>
+		</div> : <div className={s.formActions}>
+			{entry && <button type="button" className={s.danger} disabled={busy} onClick={() => setConfirmDelete(true)}>내역 삭제</button>}
+			<button className={s.primary} type="submit" disabled={busy || methods.length === 0}>{busy ? "저장 중…" : entry ? "수정 저장" : "내역 저장"}</button>
+		</div>}
 	</form>;
 }

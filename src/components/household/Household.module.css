@@ -81,8 +81,8 @@
 @media (max-width:540px) {
 	.hero { align-items:flex-start; flex-wrap:wrap; gap:.75rem; }
 	.month { margin-left:auto; }
-	.tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem; }
-	.tabs button { padding-inline:.15rem; font-size:.84rem; }
+	.tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.25rem; }
+	.tabs button { padding-inline:.1rem; font-size:.78rem; white-space:normal; word-break:keep-all; }
 	.metrics { grid-template-columns:repeat(auto-fit,minmax(min(100%,5.3rem),1fr)); }
 	.metric { padding:.18rem .42rem; }
 	.metric > span { font-size:.71rem; }
@@ -157,6 +157,24 @@
 	.monthPicker time { font-size:1rem; }
 	.month button { width:2.7rem; }
 }
+
+.categories { border-top:1px solid var(--line); }
+.category { border-bottom:1px solid var(--line); }
+.category summary { display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; align-items:center; gap:clamp(.4rem,2vw,1rem); min-height:3.35rem; cursor:pointer; list-style:none; padding:.45rem .5rem; overflow-wrap:anywhere; font-size:.9rem; font-weight:750; }
+.category summary::-webkit-details-marker { display:none; }
+.category summary::after { content:""; width:.46rem; height:.46rem; margin:.1rem .12rem 0; border-right:1px solid var(--muted); border-bottom:1px solid var(--muted); transform:rotate(-45deg); }
+.category[open] summary::after { transform:rotate(45deg); }
+.category summary:hover,.category[open] summary { background:var(--layer); }
+.category summary:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.categoryMeta { color:var(--muted); font-size:.75rem; }
+.category summary strong { font-variant-numeric:tabular-nums; }
+.category .records { padding-inline:clamp(.45rem,2vw,1rem); }
+.formActions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; }
+.formActions .primary { margin-left:auto; }
+.danger { min-height:2.6rem; border-radius:.45rem; padding:.38rem .72rem; font-size:.82rem; font-weight:750; border:1px solid #76434a; background:transparent; color:var(--out); }
+.danger:hover:not(:disabled) { background:#43272c; }
+.deleteConfirm { border:1px solid #76434a; border-radius:.45rem; padding:.65rem; overflow-wrap:anywhere; }
+.deleteConfirm p { margin:0 0 .5rem; font-size:.85rem; }
 
 .date .compactAmount { display:none; }
 @media (max-width:420px) {
