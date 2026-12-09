@@ -54,8 +54,12 @@ function Metric({label, amount, className}: {label: string; amount?: number; cla
 }
 export default function HouseholdPage() {
 	const router = useRouter();
-	const [month, setMonth] = useState(currentMonth);
 	const [tab, setTab] = useState<"cash" | "usage">("cash");
+	const [months, setMonths] = useState(() => {
+		const initialMonth = currentMonth();
+		return {cash: initialMonth, usage: initialMonth};
+	});
+	const month = months[tab];
 	const [data, setData] = useState<MonthData | null>(null);
 	const [failure, setFailure] = useState("");
 	const [reload, setReload] = useState(0);
@@ -131,7 +135,7 @@ export default function HouseholdPage() {
 			close();
 			setNotice("저장했습니다.");
 			setFailure("");
-			if (nextMonth && nextMonth !== month) {setData(null); setMonth(nextMonth);}
+			if (nextMonth && nextMonth !== month) {setData(null); setMonths(value => ({...value, [tab]: nextMonth}));}
 			else setReload(value => value + 1);
 		} finally {
 			lock.current = false; setSaving(false);
@@ -139,7 +143,14 @@ export default function HouseholdPage() {
 	};
 	function navigateMonth(next: string) {
 		if (!/^[1-9]\d{3}(0[1-9]|1[0-2])$/.test(next) || next === "999912" || next === month) return;
-		close(); setNotice(""); setFailure(""); setData(null); setMonth(next);
+		close(); setNotice(""); setFailure(""); setData(null);
+		setMonths(value => ({...value, [tab]: next}));
+	}
+	function changeTab(next: typeof tab) {
+		if (next === tab) return;
+		close(); setNotice("");
+		if (months[next] !== month) setFailure("");
+		setTab(next);
 	}
 	const registrationActions = <>
 		<button type="button" className={s.secondary} onClick={() => {close(); setForm({mode: "method"});}}>카드·결제수단 등록</button>
@@ -162,8 +173,8 @@ export default function HouseholdPage() {
 			<main className={s.shell} aria-label="가계부">
 				<header className={s.workspaceHeader}>
 					<nav aria-label="가계부 보기" className={s.tabs}>
-						<button type="button" aria-pressed={tab === "cash"} onClick={() => {close(); setTab("cash");}}>월별 입출금 내역</button>
-						<button type="button" aria-pressed={tab === "usage"} onClick={() => {close(); setTab("usage");}}>월별 사용 내역</button>
+						<button type="button" aria-pressed={tab === "cash"} onClick={() => changeTab("cash")}>월별 입출금 내역</button>
+						<button type="button" aria-pressed={tab === "usage"} onClick={() => changeTab("usage")}>월별 사용 내역</button>
 					</nav>
 					{current && <div className={s.desktopActions}>{registrationActions}</div>}
 					<Link href="/" className={s.home} aria-label="메인 메뉴로 이동" title="메인 메뉴">
