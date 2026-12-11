@@ -121,3 +121,9 @@ export function groupDetailByDate(rows: Entry[]) {
 		.sort(([a], [b]) => b.localeCompare(a))
 		.map(([date, entries]) => ({date, rows: entries.sort(newestFirst)}));
 }
+
+export function groupUsageDetails(days: ReadonlyMap<string, Entry[]>, methods: Method[]) {
+	return [...days].sort(([a], [b]) => b.localeCompare(a)).map(([date, rows]) => ({
+		date, count: rows.length, methods: groupDetailByMethod(rows, methods),
+	}));
+}

@@ -1,4 +1,5 @@
-import {groupDetailByDate, groupDetailByMethod, type Entry, type MonthData} from "./month";
+import {useMemo, useState} from "react";
+import {groupDetailByDate, groupDetailByMethod, groupUsageDetails, type Entry, type MonthData} from "./month";
 import s from "./Household.module.css";
 
 type Props = {rows: Entry[]; data: MonthData; onEdit: (entry: Entry) => void; hideCategory?: boolean};
@@ -47,4 +48,32 @@ export function GroupedDetails({groupBy, showDate = false, ...props}: Props & {g
 			</li>
 		)}
 	</ul>;
+}
+
+export function MonthlyUsageDetails({days, data, onEdit}: Omit<Props, "rows"> & {days: ReadonlyMap<string, Entry[]>}) {
+	const [expanded, setExpanded] = useState(false);
+	const groups = useMemo(() => groupUsageDetails(days, data.methods), [days, data.methods]);
+	return <section className={s.monthlyUsageDetails} aria-label="월별 전체 사용 내역">
+		<button type="button" className={s.monthlyUsageToggle} aria-expanded={expanded}
+			aria-controls="monthly-usage-details" onClick={() => setExpanded(value => !value)}>
+			{expanded ? "리스트 접기" : "전체 리스트 보기"}
+			<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5">
+				<path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+			</svg>
+		</button>
+		<div id="monthly-usage-details" className={s.monthlyUsageReveal} data-expanded={expanded} aria-hidden={!expanded} inert={!expanded}>
+			<div className={s.monthlyUsageClip}>
+				{groups.length === 0 ? <p className={s.detailEmpty}>해당 월에 등록된 사용 내역이 없습니다.</p> :
+					<ol className={s.transactionGroups}>{groups.map(group => <li key={group.date}>
+						<div className={s.transactionGroupHeader}>
+							<strong><DetailDate date={group.date} /></strong><small>{group.count}건</small>
+						</div>
+						<ul className={s.monthlyUsageMethods}>{group.methods.map(method => <li key={method.id}>
+							<h3 className={s.monthlyUsageMethodName}>{method.name}</h3>
+							<TransactionRows rows={method.rows} data={data} onEdit={onEdit} showDate={false} />
+						</li>)}</ul>
+					</li>)}</ol>}
+			</div>
+		</div>
+	</section>;
 }

@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const {calendar, categorySpending, groupDetailByDate, groupDetailByMethod, moveMonth, summarize, sortMethods} = require("../src/components/household/month.ts");
+const {calendar, categorySpending, groupDetailByDate, groupDetailByMethod, groupUsageDetails, moveMonth, summarize, sortMethods} = require("../src/components/household/month.ts");
 assert.equal(moveMonth("202612", 1), "202701");
 assert.ok(calendar("202802").includes("2028-02-29"));
 assert.ok(!calendar("202702").includes("2027-02-29"));
@@ -52,3 +52,16 @@ assert.deepEqual(mixed.map(row => row.id), before);
 assert.deepEqual(groupDetailByDate([]), []);
 assert.deepEqual(groupDetailByMethod([], methods), []);
 console.log("Household month, totals, category spending and detail groups verified.");
+
+const usageMethods = [{...methods[0], displayOrder: 10}, {...methods[1], displayOrder: 1}];
+const usageData = summarize({month: "202612", methods: usageMethods, entries: [
+	...entries, make(12, 99, "EXPENSE", "2026-12-02", 14000), make(11, 1, "EXPENSE", "2026-12-02", 22000),
+]});
+assert.deepEqual(groupUsageDetails(usageData.days, usageMethods).map(({date, count, methods: groups}) =>
+	[date, count, groups.map(group => [group.id, group.rows.map(row => row.id)])]), [
+	["2026-12-06", 1, [[2, [8]]]], ["2026-12-05", 1, [[1, [7]]]],
+	["2026-12-04", 1, [[1, [6]]]], ["2026-12-03", 1, [[1, [5]]]],
+	["2026-12-02", 4, [[2, [4, 3]], [1, [11]], [99, [12]]]],
+]);
+assert.deepEqual(groupUsageDetails(new Map(), usageMethods), []);
+console.log("Monthly usage details follow calendar scope, newest date and configured payment order.");

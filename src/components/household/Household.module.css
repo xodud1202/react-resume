@@ -211,3 +211,19 @@
 	.transactionGroupHeader { padding-inline:.45rem; }
 }
 .cashDetailTitle { flex:none; overflow-wrap:anywhere; }
+
+.monthlyUsageDetails { margin-top:.75rem; }
+.monthlyUsageToggle { display:flex; width:100%; min-height:2.8rem; justify-content:center; align-items:center; gap:.45rem; padding:.45rem .65rem; border:1px solid var(--line); border-radius:.45rem; color:var(--text); background:var(--layer); font-size:.86rem; font-weight:750; }
+.monthlyUsageToggle:hover { background:var(--soft); }
+.monthlyUsageToggle svg { color:var(--accent); transition:transform 240ms ease; }
+.monthlyUsageToggle[aria-expanded=true] svg { transform:rotate(180deg); }
+.monthlyUsageReveal { display:grid; grid-template-rows:0fr; transition:grid-template-rows 260ms ease; overflow-anchor:none; }
+.monthlyUsageReveal[data-expanded=true] { grid-template-rows:1fr; }
+.monthlyUsageClip { min-height:0; overflow:clip; }
+.monthlyUsageClip > .transactionGroups,.monthlyUsageClip > .detailEmpty { margin-top:.65rem; }
+.monthlyUsageMethods { margin:0; padding:0; list-style:none; }
+.monthlyUsageMethods > li + li { border-top:1px solid var(--line); }
+.monthlyUsageMethodName { margin:0; padding:.45rem .6rem .12rem; color:var(--muted); overflow-wrap:anywhere; font-size:.77rem; font-weight:750; }
+@media (prefers-reduced-motion:reduce) {
+	.monthlyUsageToggle svg,.monthlyUsageReveal { transition:none; }
+}

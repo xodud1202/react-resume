@@ -5,7 +5,7 @@ import {useRouter} from "next/router";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {refreshWorkSession, requestWorkClientApi} from "@/services/workApiService";
 import {calendar, categorySpending, currentMonth, monthLabel, moveMonth, summarize, usage, type Entry, type MonthData} from "@/components/household/month";
-import {DetailDate, GroupedDetails} from "@/components/household/HouseholdDetails";
+import {DetailDate, GroupedDetails, MonthlyUsageDetails} from "@/components/household/HouseholdDetails";
 import {EntryForm, MethodForm, type SaveLedger} from "@/components/household/HouseholdForms";
 import s from "@/components/household/Household.module.css";
 
@@ -247,22 +247,25 @@ export default function HouseholdPage() {
 										<strong className={group.amount < 0 ? s.income : s.expense}>{won(group.amount)}</strong></summary>
 									<div className={s.categoryTransactions}><GroupedDetails groupBy="method" showDate hideCategory rows={group.rows} data={current} onEdit={editEntry} /></div>
 								</details>)}
-						</div> : <div className={s.grid} aria-label="월별 사용 달력">
-							{DOW.map(label => <div key={label} className={s.weekday}>{label}</div>)}
-							{calendar(month).map((date, index) => {
-								if (!date) return <div key={"blank" + index} className={s.blank} aria-hidden="true" />;
-								const rows = summary.days.get(date) ?? [];
-								const value = usage(rows);
-								const hasExpense = rows.some(row => row.type !== "INCOME");
-								const hasIncome = rows.some(row => row.type === "INCOME");
-								return <button type="button" key={date} className={s.date} title={date + " · 사용 " + won(value.expense) + " · 입금 " + won(value.income)}
-									aria-label={date + " 내역, 사용 " + won(value.expense) + ", 입금 " + won(value.income)} onClick={() => setDay(date)}>
-									<strong>{Number(date.slice(-2))}</strong>
-									{hasExpense && <CalendarAmount className={s.expense} value={value.expense} sign={value.expense < 0 ? "+" : "−"} />}
-									{hasIncome && <CalendarAmount className={s.income} value={value.income} sign="+" />}
-								</button>;
-							})}
-						</div>}
+						</div> : <>
+							<div className={s.grid} aria-label="월별 사용 달력">
+								{DOW.map(label => <div key={label} className={s.weekday}>{label}</div>)}
+								{calendar(month).map((date, index) => {
+									if (!date) return <div key={"blank" + index} className={s.blank} aria-hidden="true" />;
+									const rows = summary.days.get(date) ?? [];
+									const value = usage(rows);
+									const hasExpense = rows.some(row => row.type !== "INCOME");
+									const hasIncome = rows.some(row => row.type === "INCOME");
+									return <button type="button" key={date} className={s.date} title={date + " · 사용 " + won(value.expense) + " · 입금 " + won(value.income)}
+										aria-label={date + " 내역, 사용 " + won(value.expense) + ", 입금 " + won(value.income)} onClick={() => setDay(date)}>
+										<strong>{Number(date.slice(-2))}</strong>
+										{hasExpense && <CalendarAmount className={s.expense} value={value.expense} sign={value.expense < 0 ? "+" : "−"} />}
+										{hasIncome && <CalendarAmount className={s.income} value={value.income} sign="+" />}
+									</button>;
+								})}
+							</div>
+							<MonthlyUsageDetails key={month} days={summary.days} data={current} onEdit={editEntry} />
+						</>}
 				</section>
 				{current && <footer className={s.mobileActions} aria-label="가계부 등록 메뉴"><div>{registrationActions}</div></footer>}
 			<dialog ref={dialog} onCancel={event => {event.preventDefault(); if (!saving && !form) close();}} className={detailDialog ? s.modal + " " + s.detailDialog : s.modal} aria-labelledby="ledger-modal-title"
