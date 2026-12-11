@@ -162,16 +162,80 @@
 	margin: 1rem 0 0;
 	font-size: 0.94rem;
 	color: #b42318;
+	overflow-wrap: anywhere;
 }
 
 @media (max-width: 920px) {
 	.pageShell {
-		padding: 1.2rem;
+		min-height: 100svh;
+		padding: 1rem;
 	}
 
 	.layout {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
+		max-width: 30rem;
 		min-height: auto;
-		padding: 2rem 0;
+		gap: 1rem;
+		padding: 0.5rem 0;
+	}
+
+	.heroPanel {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		min-width: 0;
+	}
+
+	.eyebrow {
+		font-size: 0.75rem;
+		letter-spacing: 0.09em;
+	}
+
+	.title,
+	.description,
+	.featureList,
+	.cardDescription {
+		display: none;
+	}
+
+	.backLink {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		font-size: 0.875rem;
+	}
+
+	.cardPanel,
+	.card,
+	.form,
+	.fieldLabel {
+		min-width: 0;
+	}
+
+	.card {
+		box-sizing: border-box;
+		width: 100%;
+		padding: clamp(1rem, 5vw, 1.5rem);
+	}
+
+	.cardLabel {
+		margin-bottom: 0.65rem;
+	}
+
+	.cardTitle {
+		margin-bottom: 1.15rem;
+		font-size: clamp(1.375rem, 5vw, 1.75rem);
+		line-height: 1.2;
+	}
+
+	.fieldInput {
+		box-sizing: border-box;
+		width: 100%;
+		min-width: 0;
+		font-size: 16px;
 	}
 }

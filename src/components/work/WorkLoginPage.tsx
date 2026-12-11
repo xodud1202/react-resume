@@ -94,7 +94,7 @@ export default function WorkLoginPage() {
 				<main className={styles.layout}>
 					<section className={styles.heroPanel}>
 						<p className={styles.eyebrow}>react-resume work</p>
-						<h1 className={styles.title}>회사 업무를 빠르게 확인하고 바로 처리하는 work workspace</h1>
+						<p className={styles.title}>회사 업무를 빠르게 확인하고 바로 처리하는 work workspace</p>
 						<p className={styles.description}>
 							회사, 프로젝트, 상태 기준으로 업무를 묶어 보고, 상세 패널에서 즉시 수정과 댓글 등록까지 이어서 처리할 수 있도록 준비했습니다.
 						</p>
@@ -111,7 +111,7 @@ export default function WorkLoginPage() {
 					<section className={styles.cardPanel}>
 						<div className={styles.card}>
 							<p className={styles.cardLabel}>Work Login</p>
-							<h2 className={styles.cardTitle}>사내 계정으로 로그인</h2>
+							<h1 className={styles.cardTitle}>사내 계정으로 로그인</h1>
 							<p className={styles.cardDescription}>기존 USER_BASE 계정으로 로그인하면 업무관리 작업 화면에 바로 접근할 수 있습니다.</p>
 
 							{isCheckingSession ? <p className={styles.statusText}>기존 로그인 상태를 확인하고 있습니다.</p> : null}
