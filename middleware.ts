@@ -6,7 +6,7 @@ export function middleware(request: NextRequest) {
 	const { pathname, search } = request.nextUrl;
 
 	// 각 도메인의 로그인 페이지는 항상 접근 가능하도록 둡니다.
-	if (pathname === "/snippet/login" || pathname === "/work/login") {
+	if (pathname === "/snippet/login" || pathname === "/work/login" || pathname === "/work/household/login" || pathname === "/work/household") {
 		return NextResponse.next();
 	}
 

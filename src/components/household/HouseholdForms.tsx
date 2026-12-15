@@ -2,7 +2,7 @@ import {useEffect, useRef, useState, type ChangeEvent, type FormEvent} from "rea
 import {monthLabel, sortMethods, type Entry, type Method, type MonthData} from "./month";
 import s from "./Household.module.css";
 
-const METHOD_NAMES = {CREDIT: "신용카드", CHECK: "체크카드", HIPASS: "후불 하이패스", TRANSFER: "계좌이체", CASH: "현금"};
+const METHOD_NAMES = {CREDIT: "신용카드", CHECK: "체크카드", HIPASS: "후불 하이패스", LEGACY_TRANSFER: "계좌이체", BANK: "은행", WALLET: "전자지갑", CASH: "현금"};
 const ENTRY_NAMES = {EXPENSE: "사용·지출", REFUND: "환불", INCOME: "입금", CARD_PAYMENT: "카드 대금 납부"};
 const MAX_AMOUNT = 999999999999999;
 const groupWon = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -112,7 +112,7 @@ export function EntryForm({data, day, methodId, kind, entry, busy, error, save, 
 			description: value(form, "description"), amount,
 			billMonth: type === "CARD_PAYMENT" ? value(form, "billMonth").replace("-", "") : null,
 			categoryCode: isPurchase ? value(form, "categoryCode") : null,
-			business: isPurchase && form.has("business"), memo: value(form, "memo"),
+			business: isPurchase && form.has("business"), memo: value(form, "memo"), fromMethodId: type === "CARD_PAYMENT" && value(form, "fromMethodId") ? Number(value(form, "fromMethodId")) : null,
 		}, entry ? undefined : date.slice(0, 7).replace("-", ""));
 	}
 	return <form className={s.form} onSubmit={submit}>
@@ -131,7 +131,12 @@ export function EntryForm({data, day, methodId, kind, entry, busy, error, save, 
 		</select></label>
 		{methods.length === 0 && <p className={s.muted}>{type === "CARD_PAYMENT" ? "등록된 후불 카드가 없습니다." : "등록된 결제수단이 없습니다."}</p>}
 		{type === "CARD_PAYMENT" && <label>납부 대상 청구월<input name="billMonth" type="month" min="1000-01" max="9999-12" defaultValue={entry?.billMonth ? monthLabel(entry.billMonth).replace(".", "-") : chosenMonth} required /></label>}
-		<label>내역 제목<input name="description" required maxLength={200} defaultValue={entry?.description} placeholder="예: 장보기" /></label>
+		{type === "CARD_PAYMENT" && <label>실제 출금 계좌<select name="fromMethodId" defaultValue={entry?.fromMethodId ?? ""}>
+            <option value="">지정하지 않음</option>
+            {sortMethods(data.methods).filter(item => item.type === "BANK" && (item.activeYn !== "N" || item.id === entry?.fromMethodId))
+                .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>}
+        <label>내역 제목<input name="description" required maxLength={200} defaultValue={entry?.description} placeholder="예: 장보기" /></label>
 		<label>금액 (원)<input name="amount" type="text" inputMode="numeric" required pattern="[0-9,]*[1-9][0-9,]*"
 			placeholder="0" value={amountText} onChange={changeAmount} /></label>
 		{isPurchase && <div className={s.formRow}>

@@ -3,22 +3,23 @@ import Head from "next/head";
 import Link from "next/link";
 import {useRouter} from "next/router";
 import {useEffect, useMemo, useRef, useState} from "react";
-import {refreshWorkSession, requestWorkClientApi} from "@/services/workApiService";
+import {requestHousehold} from "@/services/householdApiService";
 import {calendar, categorySpending, currentMonth, monthLabel, moveMonth, summarize, usage, type Entry, type MonthData} from "@/components/household/month";
 import {DetailDate, GroupedDetails, MonthlyUsageDetails} from "@/components/household/HouseholdDetails";
 import {EntryForm, MethodForm, type SaveLedger} from "@/components/household/HouseholdForms";
 import s from "@/components/household/Household.module.css";
 
-const PATH = "/work/household";
+const LOGIN = "/work/household/login";
 // 일반 페이지 접근과 API 세션 만료를 각각 처리합니다.
 export const getServerSideProps: GetServerSideProps = async ({req, res}) => {
 	res.setHeader("Cache-Control", "private, no-store");
-	if (!req.cookies.work_user_no?.trim()) {
-		return {redirect: {destination: "/work/login?returnUrl=" + encodeURIComponent(PATH), permanent: false}};
+	const refresh = req.cookies[process.env.NODE_ENV === "production" ? "__Host-household_refresh" : "household_refresh"];
+    if (!refresh || !/^[A-Za-z0-9_-]{43}$/.test(refresh)) {
+		return {redirect: {destination: LOGIN, permanent: false}};
 	}
 	return {props: {}};
 };
-const METHOD: Record<string, string> = {CREDIT: "신용카드", CHECK: "체크카드", HIPASS: "하이패스", TRANSFER: "계좌이체", CASH: "현금"};
+const METHOD: Record<string, string> = {CREDIT: "신용카드", CHECK: "체크카드", HIPASS: "하이패스", TRANSFER: "계좌이체", LEGACY_TRANSFER: "계좌이체", BANK: "은행", WALLET: "전자지갑", CASH: "현금"};
 type LedgerTab = "usage" | "cash" | "category";
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const number = (value: number) => value.toLocaleString("ko-KR");
@@ -60,20 +61,13 @@ export default function HouseholdPage() {
 	useEffect(() => {
 		const controller = new AbortController();
 		const signal = controller.signal;
-		const path = "/api/work/household?month=" + month;
-		const request = () => requestWorkClientApi<MonthData>(path, {cache: "no-store", signal});
+		const path = "/month?month=" + month;
+		const request = () => requestHousehold<MonthData>(path, {cache: "no-store", signal});
 		async function fetchMonth() {
 			try {
-				let result = await request();
-				if (result.status === 401 && !signal.aborted) {
-					const restored = await refreshWorkSession();
-					if (restored.ok && restored.data?.authenticated && !signal.aborted) result = await request();
-					if (result.status === 401 && !signal.aborted) {
-						await router.replace("/work/login?returnUrl=" + encodeURIComponent(PATH));
-						return;
-					}
-				}
-				if (signal.aborted) return;
+				const result = await request();
+                if (result.status === 401 && !signal.aborted) {await router.replace(LOGIN); return;}
+                if (signal.aborted) return;
 				if (result.ok && result.data?.month === month) setData(result.data);
 				else setFailure("가계부 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
 			} catch {
@@ -107,17 +101,10 @@ export default function HouseholdPage() {
 		lock.current = true;
 		setSaving(true); setFormError("");
 		try {
-			const request = () => requestWorkClientApi("/api/work/household" + suffix, {method, body, cache: "no-store"});
-			let result = await request();
-			if (result.status === 401) {
-				const session = await refreshWorkSession();
-				if (session.ok && session.data?.authenticated) result = await request();
-				if (result.status === 401) {
-					await router.replace("/work/login?returnUrl=" + encodeURIComponent(PATH));
-					return;
-				}
-			}
-			if (!result.ok) {
+			const request = () => requestHousehold(suffix, {method, body, cache: "no-store"});
+			const result = await request();
+            if (result.status === 401) {await router.replace(LOGIN); return;}
+            if (!result.ok) {
 				setFormError(deleting ? (result.status === 404 ? "이미 삭제되었거나 찾을 수 없는 내역입니다." : "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.")
 					: result.status >= 500 ? "저장하지 못했습니다. 잠시 후 다시 시도해 주세요." : result.message || "입력 내용을 확인해 주세요.");
 				return;
@@ -129,11 +116,18 @@ export default function HouseholdPage() {
 			setFailure("");
 			if (nextMonth && nextMonth !== month) {setData(null); setMonths(value => ({...value, [tab]: nextMonth}));}
 			else setReload(value => value + 1);
-		} finally {
+		} catch {
+            setFormError("가계부 서버에 연결하지 못했습니다. 다시 시도해 주세요.");
+        } finally {
 			lock.current = false; setSaving(false);
 		}
 	}
-	const save: SaveLedger = (suffix, method, body, nextMonth) => mutate(suffix, method, body, nextMonth);
+	async function logout() {
+        try {const result = await requestHousehold("/logout", {method:"POST"});
+            if (!result.ok) throw new Error(); window.location.replace(LOGIN);
+        } catch {setFailure("로그아웃하지 못했습니다. 다시 시도해 주세요.");}
+    }
+    const save: SaveLedger = (suffix, method, body, nextMonth) => mutate(suffix, method, body, nextMonth);
 	function removeEntry(entry: Entry) {
 		return mutate("/entries/" + entry.id, "DELETE", undefined, undefined, entry.id);
 	}
@@ -182,7 +176,8 @@ export default function HouseholdPage() {
 						<button type="button" aria-pressed={tab === "category"} onClick={() => changeTab("category")}>카테고리별 내역</button>
 					</nav>
 					{current && <div className={s.desktopActions}>{registrationActions}</div>}
-					<Link href="/" className={s.home} aria-label="메인 메뉴로 이동" title="메인 메뉴">
+					<button type="button" className={s.secondary} onClick={() => void logout()}>로그아웃</button>
+                    <Link href="/" className={s.home} aria-label="메인 메뉴로 이동" title="메인 메뉴">
 						<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
 							<path d="M3 10.5 12 3l9 7.5M5 9v11h14V9m-10 11v-6h6v6" />
 						</svg>

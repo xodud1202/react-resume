@@ -15,14 +15,15 @@ function TransactionRows({rows, data, onEdit, showDate, hideCategory}: Props & {
 	return <ul className={s.transactionRows}>
 		{rows.map(row => {
 			const incoming = row.type === "INCOME" || row.type === "REFUND";
+            const from = row.type === "CARD_PAYMENT" && row.fromMethodId ? data.methods.find(item => item.id === row.fromMethodId)?.name : null;
 			const category = !hideCategory && row.categoryCode && (data.categories[row.categoryCode] ?? row.categoryCode);
 			return <li key={row.id}>
 				<button type="button" className={s.transactionRow} onClick={() => onEdit(row)}>
 					<span className={s.transactionMain}>
 						<span className={s.transactionTitle}>{row.description}</span>
-						{(showDate || category || row.businessYn === "Y") && <span className={s.transactionMeta}>
+						{(showDate || category || from || row.businessYn === "Y") && <span className={s.transactionMeta}>
 							{showDate && <DetailDate date={row.date} short />}
-							{category && <span>{category}</span>}
+							{category && <span>{category}</span>}{from && <span>출금: {from}</span>}
 							{row.businessYn === "Y" && <span className={s.transactionBusiness}>업무</span>}
 						</span>}
 					</span>

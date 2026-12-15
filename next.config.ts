@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
      * react-resume.nextConfig.rewrites : /api 요청을 백엔드로 프록시한다.
      */
     async rewrites() {
-        return [
+        return {afterFiles: [
             {
                 // 개인정보 처리방침 조회에서도 /api 접두사를 그대로 유지합니다.
                 source: '/api/resume/notice/:path*',
@@ -67,18 +67,21 @@ const nextConfig: NextConfig = {
                 source: '/api/work/:path*',
                 destination: WORK_API_PROXY_TARGET,
             },
-            {
+            ], fallback: [{
                 // 기존 API 프록시: /api/* → be.xodud1202.kro.kr/api/*
                 source: '/api/:path*',
                 destination: `https://be.xodud1202.kro.kr/api/:path*`,
-            },
-        ];
+            }]};
     },
     /**
      * react-resume.nextConfig.headers : FedCM 비지원 브라우저의 Google GIS popup fallback 을 위해 COOP를 완화합니다.
      */
     async headers() {
         return [
+            {
+                source: '/work/household/login',
+                headers: [{key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups'}],
+            },
             {
                 // 스니펫 로그인과 작업 화면에서 popup fallback 이 끊기지 않도록 same-origin-allow-popups 를 유지합니다.
                 source: '/snippet/:path*',

@@ -227,3 +227,15 @@
 @media (prefers-reduced-motion:reduce) {
 	.monthlyUsageToggle svg,.monthlyUsageReveal { transition:none; }
 }
+.ledgerLogin {
+    width: min(100%, 440px);
+    margin: 10vh auto;
+    padding: clamp(20px, 5vw, 32px);
+    border: 1px solid #393d45;
+    border-radius: 12px;
+    color: #f2f3f5;
+    background: #16181d;
+}
+.ledgerLogin h1 { margin: 0; }
+.ledgerLogin p { margin: 16px 0; }
+.ledgerLogin a { display: inline-block; margin-top: 20px; text-decoration: underline; }

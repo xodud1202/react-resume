@@ -2,7 +2,7 @@ export interface Method { id: number; name: string; type: string; paymentDay: nu
 export interface Entry {
 	id: number; methodId: number; type: "EXPENSE" | "REFUND" | "INCOME" | "CARD_PAYMENT";
 	date: string; description: string; amount: number; billMonth: string | null;
-	categoryCode: string | null; businessYn: string; memo?: string | null;
+	categoryCode: string | null; businessYn: string; memo?: string | null; fromMethodId?: number | null; cashDate?: string | null; cashFlow?: "NONE" | "IN" | "OUT" | "INTERNAL";
 }
 export interface MonthData { month: string; methods: Method[]; entries: Entry[]; categories: Record<string, string> }
 
@@ -74,7 +74,7 @@ export function summarize(data: MonthData) {
 	}
 	const methods = sortMethods(data.methods).map(method => {
 		const entries = byMethod.get(method.id) ?? [];
-		const cash = entries.filter(row => inMonth(row) &&
+		const cash = entries.filter(row => row.cashFlow !== undefined ? Boolean(row.cashDate && dateKey(row.cashDate) === data.month && (row.cashFlow === "IN" || row.cashFlow === "OUT")) : inMonth(row) &&
 			(row.type === "CARD_PAYMENT" || row.type === "INCOME" || (isPurchase(row) && !row.billMonth)));
 		const currentBill = entries.filter(row => isPurchase(row) && row.billMonth === data.month);
 		const allPaymentsForBill = entries.filter(row => row.type === "CARD_PAYMENT" && row.billMonth === data.month);
@@ -82,9 +82,9 @@ export function summarize(data: MonthData) {
 		const bill = entries.filter(row => isPurchase(row) && row.billMonth &&
 			(row.billMonth === data.month || paidMonths.has(row.billMonth)));
 		const pending = Math.max(0, usage(currentBill).expense - allPaymentsForBill.reduce((sum, row) => sum + row.amount, 0));
-		const income = cash.reduce((sum, row) => sum + (row.type === "INCOME" || row.type === "REFUND" ? row.amount : 0), 0);
-		const expense = cash.reduce((sum, row) => sum + (row.type === "EXPENSE" || row.type === "CARD_PAYMENT" ? row.amount : 0), 0);
-		return {method, cash, bill, pending, income, expense};
+		const income = cash.reduce((sum, row) => sum + ((row.cashFlow ? row.cashFlow === "IN" : row.type === "INCOME" || row.type === "REFUND") ? row.amount : 0), 0);
+		const expense = cash.reduce((sum, row) => sum + ((row.cashFlow ? row.cashFlow === "OUT" : row.type === "EXPENSE" || row.type === "CARD_PAYMENT") ? row.amount : 0), 0);
+		return {method, cash: cash.map(row => row.cashDate ? {...row, date: row.cashDate} : row), bill, pending, income, expense};
 	});
 	return {days, methods, monthlyUsage: usage(monthUsage), monthlyCash: methods.reduce((sum, row) => ({
 		income: sum.income + row.income, expense: sum.expense + row.expense, pending: sum.pending + row.pending,

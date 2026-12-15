@@ -65,3 +65,10 @@ assert.deepEqual(groupUsageDetails(usageData.days, usageMethods).map(({date, cou
 ]);
 assert.deepEqual(groupUsageDetails(new Map(), usageMethods), []);
 console.log("Monthly usage details follow calendar scope, newest date and configured payment order.");
+const timing = summarize({month:"202611", methods, categories:{}, entries:[
+ {...make(379,1,"CARD_PAYMENT","2026-12-01",95000,"202611"),cashFlow:"OUT",cashDate:"2026-11-16"},
+ {...make(380,1,"EXPENSE","2026-11-03",100000,"202611"),cashFlow:"NONE",cashDate:null}
+]});
+assert.equal(timing.monthlyCash.expense,95000);
+assert.equal(timing.monthlyUsage.expense,100000);
+assert.equal(timing.methods[0].cash[0].date,"2026-11-16");
