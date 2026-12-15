@@ -1,4 +1,4 @@
-type Options={method?:"GET"|"POST"|"PUT"|"DELETE";body?:object;signal?:AbortSignal;cache?:RequestCache};
+type Options={method?:"GET"|"POST"|"PUT"|"PATCH"|"DELETE";body?:object;signal?:AbortSignal;cache?:RequestCache};
 
 export async function requestHousehold<T=unknown>(path:string,options:Options={}){
   const method=options.method??"GET";

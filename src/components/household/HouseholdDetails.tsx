@@ -2,7 +2,7 @@ import {useMemo, useState} from "react";
 import {groupDetailByDate, groupDetailByMethod, groupUsageDetails, type Entry, type MonthData} from "./month";
 import s from "./Household.module.css";
 
-type Props = {rows: Entry[]; data: MonthData; onEdit: (entry: Entry) => void; hideCategory?: boolean};
+type Props = {rows: Entry[]; data: MonthData; onEdit: (entry: Entry) => void; hideCategory?: boolean; cashMethodId?: number};
 const weekday = new Intl.DateTimeFormat("ko-KR", {weekday: "short", timeZone: "UTC"});
 const formatAmount = (value: number) => value.toLocaleString("ko-KR") + "원";
 
@@ -11,19 +11,20 @@ export function DetailDate({date, short = false}: {date: string; short?: boolean
 	return <time dateTime={date}>{label}{!short && <span className={s.detailWeekday}> {weekday.format(new Date(date + "T00:00:00Z"))}</span>}</time>;
 }
 
-function TransactionRows({rows, data, onEdit, showDate, hideCategory}: Props & {showDate: boolean}) {
+function TransactionRows({rows, data, onEdit, showDate, hideCategory, cashMethodId}: Props & {showDate: boolean}) {
 	return <ul className={s.transactionRows}>
 		{rows.map(row => {
-			const incoming = row.type === "INCOME" || row.type === "REFUND";
-            const from = row.type === "CARD_PAYMENT" && row.fromMethodId ? data.methods.find(item => item.id === row.fromMethodId)?.name : null;
+			const incoming = cashMethodId != null && row.cashFlow ? row.cashFlow === "IN" : row.type === "INCOME" || row.type === "REFUND";
+			const original = cashMethodId != null && row.methodId !== cashMethodId
+				? data.methods.find(item => item.id === row.methodId)?.name : null;
 			const category = !hideCategory && row.categoryCode && (data.categories[row.categoryCode] ?? row.categoryCode);
 			return <li key={row.id}>
 				<button type="button" className={s.transactionRow} onClick={() => onEdit(row)}>
 					<span className={s.transactionMain}>
 						<span className={s.transactionTitle}>{row.description}</span>
-						{(showDate || category || from || row.businessYn === "Y") && <span className={s.transactionMeta}>
+						{(showDate || category || original || row.businessYn === "Y") && <span className={s.transactionMeta}>
 							{showDate && <DetailDate date={row.date} short />}
-							{category && <span>{category}</span>}{from && <span>출금: {from}</span>}
+							{category && <span>{category}</span>}{original && <span>{original}{row.type === "CARD_PAYMENT" ? " 대금" : ""}</span>}
 							{row.businessYn === "Y" && <span className={s.transactionBusiness}>업무</span>}
 						</span>}
 					</span>

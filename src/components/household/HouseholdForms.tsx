@@ -2,7 +2,7 @@ import {useEffect, useRef, useState, type ChangeEvent, type FormEvent} from "rea
 import {monthLabel, sortMethods, type Entry, type Method, type MonthData} from "./month";
 import s from "./Household.module.css";
 
-const METHOD_NAMES = {CREDIT: "신용카드", CHECK: "체크카드", HIPASS: "후불 하이패스", LEGACY_TRANSFER: "계좌이체", BANK: "은행", WALLET: "전자지갑", CASH: "현금"};
+const METHOD_NAMES = {CREDIT: "신용카드", CHECK: "체크카드", HIPASS: "후불 하이패스", LEGACY_TRANSFER: "계좌이체", BANK: "은행 계좌", WALLET: "전자지갑", CASH: "현금"};
 const ENTRY_NAMES = {EXPENSE: "사용·지출", REFUND: "환불", INCOME: "입금", CARD_PAYMENT: "카드 대금 납부"};
 const MAX_AMOUNT = 999999999999999;
 const groupWon = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -11,7 +11,7 @@ const today = () => new Intl.DateTimeFormat("sv-SE", {
 	timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
 }).format(new Date());
 const value = (data: FormData, field: string) => String(data.get(field) ?? "");
-export type SaveLedger = (suffix: string, method: "POST" | "PUT", body: object, nextMonth?: string) => Promise<void>;
+export type SaveLedger = (suffix: string, method: "POST" | "PUT" | "PATCH", body: object, nextMonth?: string) => Promise<void>;
 interface State { busy: boolean; error: string; save: SaveLedger }
 
 export function MethodForm({method, nextOrder, busy, error, save}: State & {method?: Method; nextOrder: number}) {
@@ -50,6 +50,29 @@ export function MethodForm({method, nextOrder, busy, error, save}: State & {meth
 	</form>;
 }
 
+export function FundingForm({method, methods, busy, error, save}: State & {method: Method; methods: Method[]}) {
+	const banks = sortMethods(methods).filter(item => item.type === "BANK" && item.activeYn !== "N");
+	const [bank, setBank] = useState(String(method.defaultFundingMethodId ?? ""));
+	const [applyToExisting, setApply] = useState(false);
+	const hasBank = banks.some(item => String(item.id) === bank);
+	return <form className={s.form} onSubmit={event => {
+		event.preventDefault();
+		if (busy || (bank !== "" && !hasBank)) return;
+		void save("/methods/" + method.id + "/default-funding", "PATCH", {fundingMethodId: bank || null, applyToExisting: hasBank && applyToExisting});
+	}}>
+		<label>기본 출금 계좌<select value={bank} onChange={event => setBank(event.target.value)}>
+			<option value="">지정하지 않음</option>
+			{bank && !hasBank && <option value={bank} disabled>현재 사용할 수 없는 계좌</option>}
+			{banks.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
+		</select></label>
+		{banks.length === 0 && <p className={s.muted}>카드·결제수단 등록에서 은행 계좌를 먼저 추가해 주세요.</p>}
+		<label className={s.check}><input type="checkbox" checked={hasBank && applyToExisting} disabled={!hasBank}
+			onChange={event => setApply(event.target.checked)} />기존 미지정 내역에도 적용</label>
+		{error && <p role="alert" className={s.formError}>{error}</p>}
+		<button className={s.primary} type="submit" disabled={busy || (bank !== "" && !hasBank)}>{busy ? "저장 중…" : "기본 출금 계좌 저장"}</button>
+	</form>;
+}
+
 export function EntryForm({data, day, methodId, kind, entry, busy, error, save, removeEntry}: State & {
 	data: MonthData; day?: string; methodId?: number; kind: keyof typeof ENTRY_NAMES; entry?: Entry; removeEntry: (entry: Entry) => Promise<void>;
 }) {
@@ -65,6 +88,11 @@ export function EntryForm({data, day, methodId, kind, entry, busy, error, save, 
 			|| (item.paymentDay != null && item.cutoffDay != null && item.monthsBefore != null));
 	});
 	const initialMethod = entry?.methodId ?? methodId;
+	const [pickedMethod, setPickedMethod] = useState(String(initialMethod ?? ""));
+	const [pickedFunding, setPickedFunding] = useState(entry ? String(entry.fromMethodId ?? "") : "default");
+	const [fundingChanged, setFundingChanged] = useState(false);
+	const picked = methods.find(item => String(item.id) === pickedMethod);
+	const hasFunding = type === "CARD_PAYMENT" || Boolean(picked?.type === "CHECK" && isPurchase && !picked.paymentDay);
 	const current = today();
 	const chosenMonth = data.month.slice(0, 4) + "-" + data.month.slice(4);
 	function changeAmount(event: ChangeEvent<HTMLInputElement>) {
@@ -112,12 +140,14 @@ export function EntryForm({data, day, methodId, kind, entry, busy, error, save, 
 			description: value(form, "description"), amount,
 			billMonth: type === "CARD_PAYMENT" ? value(form, "billMonth").replace("-", "") : null,
 			categoryCode: isPurchase ? value(form, "categoryCode") : null,
-			business: isPurchase && form.has("business"), memo: value(form, "memo"), fromMethodId: type === "CARD_PAYMENT" && value(form, "fromMethodId") ? Number(value(form, "fromMethodId")) : null,
+						business: isPurchase && form.has("business"), memo: value(form, "memo"),
+			...(hasFunding && (!entry || fundingChanged || entry.methodId !== Number(pickedMethod) || entry.type !== type)
+				? {fromMethodId: pickedFunding !== "default" && pickedFunding ? Number(pickedFunding) : null, useDefaultFunding: pickedFunding === "default"} : {}),
 		}, entry ? undefined : date.slice(0, 7).replace("-", ""));
 	}
 	return <form className={s.form} onSubmit={submit}>
 		<div className={s.formRow}>
-			<label>내역 종류<select value={type} onChange={event => setType(event.target.value as keyof typeof ENTRY_NAMES)}>
+			<label>내역 종류<select value={type} onChange={event => {setType(event.target.value as keyof typeof ENTRY_NAMES); setPickedMethod(""); setPickedFunding("default"); setFundingChanged(true);}}>
 				{Object.entries(ENTRY_NAMES).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
 			</select></label>
 			<label>{type === "CARD_PAYMENT" ? "실제 출금일" : type === "INCOME" ? "입금일" : type === "REFUND" ? "환불일" : "사용일"}
@@ -125,13 +155,14 @@ export function EntryForm({data, day, methodId, kind, entry, busy, error, save, 
 					defaultValue={entry?.date ?? (day && day <= current ? day : chosenMonth >= current.slice(0, 7) ? current : chosenMonth + "-01")} />
 			</label>
 		</div>
-		<label>결제수단<select name="methodId" key={type} required defaultValue={methods.some(item => item.id === initialMethod) ? initialMethod : ""}>
+		<label>결제수단<select name="methodId" key={type} required value={picked ? pickedMethod : ""} onChange={event => {setPickedMethod(event.target.value); setPickedFunding("default"); setFundingChanged(true);}}>
 			<option value="" disabled>선택해 주세요</option>
 			{methods.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
 		</select></label>
 		{methods.length === 0 && <p className={s.muted}>{type === "CARD_PAYMENT" ? "등록된 후불 카드가 없습니다." : "등록된 결제수단이 없습니다."}</p>}
 		{type === "CARD_PAYMENT" && <label>납부 대상 청구월<input name="billMonth" type="month" min="1000-01" max="9999-12" defaultValue={entry?.billMonth ? monthLabel(entry.billMonth).replace(".", "-") : chosenMonth} required /></label>}
-		{type === "CARD_PAYMENT" && <label>실제 출금 계좌<select name="fromMethodId" defaultValue={entry?.fromMethodId ?? ""}>
+				{hasFunding && <label>실제 출금 계좌<select value={pickedFunding} onChange={event => {setPickedFunding(event.target.value); setFundingChanged(true);}}>
+			<option value="default">카드 기본값{picked?.defaultFundingMethodId ? " · " + (data.methods.find(item => item.id === picked.defaultFundingMethodId)?.name ?? "") : " · 미지정"}</option>
             <option value="">지정하지 않음</option>
             {sortMethods(data.methods).filter(item => item.type === "BANK" && (item.activeYn !== "N" || item.id === entry?.fromMethodId))
                 .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}

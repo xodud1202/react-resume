@@ -1,4 +1,4 @@
-export interface Method { id: number; name: string; type: string; paymentDay: number | null; cutoffDay: number | null; monthsBefore: number | null; activeYn: string; displayOrder?: number | null }
+export interface Method { id: number; name: string; type: string; paymentDay: number | null; cutoffDay: number | null; monthsBefore: number | null; activeYn: string; displayOrder?: number | null; defaultFundingMethodId?: number | null }
 export interface Entry {
 	id: number; methodId: number; type: "EXPENSE" | "REFUND" | "INCOME" | "CARD_PAYMENT";
 	date: string; description: string; amount: number; billMonth: string | null;
@@ -72,13 +72,23 @@ export function summarize(data: MonthData) {
 		const list = byMethod.get(row.methodId) ?? [];
 		list.push(row); byMethod.set(row.methodId, list);
 	}
+	const isCash = (row: Entry) => row.cashFlow !== undefined
+		? Boolean(row.cashDate && dateKey(row.cashDate) === data.month && (row.cashFlow === "IN" || row.cashFlow === "OUT"))
+		: inMonth(row) && (row.type === "CARD_PAYMENT" || row.type === "INCOME" || (isPurchase(row) && !row.billMonth));
+	const bankIds = new Set(data.methods.filter(method => method.type === "BANK").map(method => method.id));
+	const cashByMethod = new Map<number, Entry[]>();
+	for (const row of data.entries) {
+		if (!isCash(row)) continue;
+		const source = row.fromMethodId != null && bankIds.has(row.fromMethodId) ? row.fromMethodId : row.methodId;
+		const list = cashByMethod.get(source) ?? [];
+		list.push(row); cashByMethod.set(source, list);
+	}
 	const methods = sortMethods(data.methods).map(method => {
 		const entries = byMethod.get(method.id) ?? [];
-		const cash = entries.filter(row => row.cashFlow !== undefined ? Boolean(row.cashDate && dateKey(row.cashDate) === data.month && (row.cashFlow === "IN" || row.cashFlow === "OUT")) : inMonth(row) &&
-			(row.type === "CARD_PAYMENT" || row.type === "INCOME" || (isPurchase(row) && !row.billMonth)));
+		const cash = cashByMethod.get(method.id) ?? [];
 		const currentBill = entries.filter(row => isPurchase(row) && row.billMonth === data.month);
 		const allPaymentsForBill = entries.filter(row => row.type === "CARD_PAYMENT" && row.billMonth === data.month);
-		const paidMonths = new Set(cash.filter(row => row.type === "CARD_PAYMENT").map(row => row.billMonth));
+		const paidMonths = new Set(entries.filter(row => isCash(row) && row.type === "CARD_PAYMENT").map(row => row.billMonth));
 		const bill = entries.filter(row => isPurchase(row) && row.billMonth &&
 			(row.billMonth === data.month || paidMonths.has(row.billMonth)));
 		const pending = Math.max(0, usage(currentBill).expense - allPaymentsForBill.reduce((sum, row) => sum + row.amount, 0));

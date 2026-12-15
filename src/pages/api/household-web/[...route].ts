@@ -40,7 +40,7 @@ export default async function handler(req: NextApiRequest,res: NextApiResponse) 
   if (!Array.isArray(parts)) return message(res,404,"주소를 찾을 수 없습니다.");
   const name = parts.join("/");
   const method = req.method ?? "";
-  const writes = method === "POST" || method === "PUT" || method === "DELETE";
+  const writes = method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE";
   if (writes && (req.headers.origin !== origin || req.headers["sec-fetch-site"] === "cross-site" ||
       !/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] ?? "")))
     return message(res,403,"올바른 가계부 화면에서 다시 시도해 주세요.");
@@ -76,12 +76,15 @@ export default async function handler(req: NextApiRequest,res: NextApiResponse) 
       path = "/web?month=" + month;
     } else if (parts.length === 1 && ["methods","entries"].includes(name) && method === "POST") {
       path = "/web/" + name;
+    } else if (parts.length === 3 && parts[0] === "methods" && methodId.test(parts[1]) &&
+      parts[2] === "default-funding" && method === "PATCH") {
+      path = "/web/" + name;
     } else if (parts.length === 2 && methodId.test(parts[1]) &&
       ((method === "PUT" && ["methods","entries"].includes(parts[0])) || (method === "DELETE" && parts[0] === "entries"))) {
       path = "/web/" + name;
     } else return message(res,404,"주소를 찾을 수 없습니다.");
 
-    const body = method === "POST" || method === "PUT" ? req.body : undefined;
+    const body = method === "POST" || method === "PUT" || method === "PATCH" ? req.body : undefined;
     if (body !== undefined && (!body || typeof body !== "object" || Array.isArray(body)))
       return message(res,400,"입력 내용을 확인해 주세요.");
     let access = req.cookies[accessCookie];
@@ -102,7 +105,7 @@ export default async function handler(req: NextApiRequest,res: NextApiResponse) 
       return message(res,status,status===401?"다시 로그인해 주세요.":status===404?"가계부에서 항목을 찾을 수 없습니다.":
         status===400?"결제수단, 날짜, 금액 등 입력 내용을 확인해 주세요.":"가계부 서버가 응답하지 않습니다.");
     }
-    if (method === "GET") return res.status(200).json(await result.json());
+    if (method === "GET" || method === "PATCH") return res.status(200).json(await result.json());
     return res.status(result.status).end();
   } catch {
     return message(res,503,"가계부 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");

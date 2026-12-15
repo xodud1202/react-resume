@@ -59,3 +59,19 @@ test("expired access can refresh and retry once; unsupported paths never reach S
   assert.equal((await invoke(handler,{route:"auth/refresh",method:"POST",headers:sameOrigin,cookies:{[refresh]:refreshToken}})).statusCode,404);
   assert.equal(calls.length,3);
 });
+
+test("default funding is same-origin, account-scoped, and returns backfill count",async()=>{
+  const calls=[];
+  const handler=fixture(async(url,options)=>{calls.push([url,options]);return json({method:{id:9,defaultFundingMethodId:3},updatedCount:1});});
+  const re={route:"methods/9/default-funding",method:"PATCH",headers:sameOrigin,body:{fundingMethodId:"3",applyToExisting:true}};
+  assert.equal((await invoke(handler,{...re,headers:{...sameOrigin,origin:"https://evil.example"}})).statusCode,403);
+  assert.equal((await invoke(handler,re)).statusCode,401);
+  assert.equal((await invoke(handler,{...re,route:"methods/nope/default-funding",cookies:{[access]:accessToken}})).statusCode,404);
+  const result=await invoke(handler,{...re,cookies:{[access]:accessToken}});
+  assert.equal(calls.length,1);
+  assert.equal(calls[0][1].method,"PATCH");
+  assert.match(calls[0][0],/\/web\/methods\/9\/default-funding$/);
+  assert.deepEqual(JSON.parse(calls[0][1].body),re.body);
+  assert.equal(result.statusCode,200);
+  assert.equal(result.body.updatedCount,1);
+});

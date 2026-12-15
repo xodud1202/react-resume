@@ -72,3 +72,20 @@ const timing = summarize({month:"202611", methods, categories:{}, entries:[
 assert.equal(timing.monthlyCash.expense,95000);
 assert.equal(timing.monthlyUsage.expense,100000);
 assert.equal(timing.methods[0].cash[0].date,"2026-11-16");
+
+const linked = summarize({month:"202612", categories:{}, methods:[
+ {id:1, name:"국민신용카드", type:"CREDIT"}, {id:2, name:"국민체크카드", type:"CHECK"},
+ {id:3, name:"국민은행 계좌", type:"BANK"}
+],entries:[
+ {...make(20,1,"EXPENSE","2026-11-19",100000,"202612"),cashFlow:"NONE",cashDate:null},
+ {...make(21,1,"CARD_PAYMENT","2026-12-16",95000,"202612"),cashFlow:"OUT",cashDate:"2026-12-16",fromMethodId:3},
+ {...make(22,2,"EXPENSE","2026-12-16",17000),cashFlow:"OUT",cashDate:"2026-12-16",fromMethodId:3},
+ {...make(23,2,"REFUND","2026-12-17",2000),cashFlow:"IN",cashDate:"2026-12-17",fromMethodId:3},
+ {...make(24,2,"EXPENSE","2026-12-17",1000),cashFlow:"OUT",cashDate:"2026-12-17",fromMethodId:null},
+ {...make(25,2,"EXPENSE","2026-12-18",3000),cashFlow:"INTERNAL",cashDate:"2026-12-18",fromMethodId:3}
+]});
+assert.deepEqual(linked.methods.map(item => item.cash.map(row => [row.id,row.methodId])), [[],[[24,2]],[[21,1],[22,2],[23,2]]]);
+assert.deepEqual(linked.monthlyCash, {expense:113000,income:2000,pending:5000});
+assert.deepEqual(linked.methods[0].bill.map(row => row.id), [20]);
+assert.deepEqual(linked.days.get("2026-12-16").map(row => row.id), [22]);
+console.log("Cash uses assigned bank without duplicate payments or changing use calendar.");

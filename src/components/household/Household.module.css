@@ -128,8 +128,8 @@
 	.page { padding-bottom:calc(var(--bottom-actions) + env(safe-area-inset-bottom,0px) + 1rem); }
 	.desktopActions { display:none; }
 	.mobileActions { position:fixed; inset:auto 0 0; z-index:10; display:block; background:#151619; border-top:1px solid var(--line); padding:.55rem max(.9rem,env(safe-area-inset-right,0px)) calc(.55rem + env(safe-area-inset-bottom,0px)) max(.9rem,env(safe-area-inset-left,0px)); }
-	.mobileActions > div { width:min(100%,32rem); margin-inline:auto; display:grid; grid-template-columns:1fr 1fr; gap:.55rem; }
-	.mobileActions button { width:100%; min-height:2.8rem; white-space:nowrap; padding-inline:.25rem; }
+	.mobileActions > div { width:min(100%,32rem); margin-inline:auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem; }
+	.mobileActions button { width:100%; min-height:2.8rem; white-space:nowrap; padding-inline:.2rem; font-size:.75rem; }
 	.contentBar { grid-template-columns:minmax(0,1fr) auto; column-gap:.25rem; row-gap:.28rem; padding:.2rem 0 .45rem; }
 	.contentBar .month { justify-self:end; margin:0; }
 	.contentBar .legend { grid-column:1 / -1; font-size:.7rem; }
