@@ -21,7 +21,8 @@ export function MethodForm({method, nextOrder, busy, error, save, notice}: State
 	const [suffix, setSuffix] = useState(method?.last4 ?? notice?.last4 ?? "");
 	const masked = ["BANK","CREDIT","CHECK","HIPASS","WALLET"].includes(type);
 	const [checkBilling, setCheckBilling] = useState(Boolean(method?.cutoffDay && method?.paymentDay));
-	const needsBilling = type === "CREDIT" || type === "HIPASS" || type === "CHECK" && checkBilling;
+	const canSetBilling = ["CREDIT","HIPASS","CHECK"].includes(type);
+	const needsBilling = canSetBilling && checkBilling;
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const data = new FormData(event.currentTarget);
@@ -50,7 +51,7 @@ export function MethodForm({method, nextOrder, busy, error, save, notice}: State
 		</div>}
 		{masked && <p id="masked-note" className={s.muted}>전체 번호 대신 알림에 보이는 끝자리만 입력하세요.</p>}
 		<label>표시 순서<input name="displayOrder" type="number" min={0} max={2147483647} step={1} required defaultValue={method?.displayOrder ?? nextOrder} /></label>
-		{type === "CHECK" && <label className={s.check}><input type="checkbox" checked={checkBilling} onChange={event => setCheckBilling(event.target.checked)} />후불 청구되는 체크카드</label>}
+		{canSetBilling && <label className={s.check}><input type="checkbox" checked={checkBilling} onChange={event => setCheckBilling(event.target.checked)} />{type === "CHECK" ? "후불 청구되는 체크카드" : "카드 청구 주기 설정"}</label>}
 		{needsBilling && <fieldset>
 			<legend>카드 청구 설정</legend>
 			<div className={s.formRow}>
@@ -101,7 +102,7 @@ export function EntryForm({data, day, methodId, kind, entry, busy, error, save, 
 	const methods = sortMethods(data.methods).filter(item => {
 		if (item.id === entry?.methodId && type === entry.type) return true;
 		return item.activeYn !== "N" && (type !== "TRANSFER" || ["BANK","WALLET","CASH"].includes(item.type)) && (type !== "CARD_PAYMENT"
-			|| (item.paymentDay != null && item.cutoffDay != null && item.monthsBefore != null));
+			|| ["CREDIT","HIPASS"].includes(item.type) || item.type === "CHECK" && item.paymentDay != null);
 	});
 	const initialMethod = entry?.methodId ?? methodId;
 	const [pickedMethod, setPickedMethod] = useState(String(initialMethod ?? ""));
@@ -158,7 +159,7 @@ export function EntryForm({data, day, methodId, kind, entry, busy, error, save, 
 			description: value(form, "description"), amount,
 			...(type === "TRANSFER" ? {toMethodId: Number(toMethod)} : {}),
 			...(hasCashDate && value(form, "cashDate") ? {cashDate: value(form, "cashDate")} : {}),
-			billMonth: type === "CARD_PAYMENT" ? value(form, "billMonth").replace("-", "") : null,
+			billMonth: type === "CARD_PAYMENT" ? value(form, "billMonth").replace("-", "") || null : null,
 			categoryCode: isPurchase ? value(form, "categoryCode") : null,
 						business: isPurchase && form.has("business"), memo: value(form, "memo"),
 			...(hasFunding && (!entry || fundingChanged || entry.methodId !== Number(pickedMethod) || entry.type !== type)
@@ -186,7 +187,7 @@ export function EntryForm({data, day, methodId, kind, entry, busy, error, save, 
 		{methods.length === 0 && <p className={s.muted}>{type === "CARD_PAYMENT" ? "등록된 후불 카드가 없습니다." : "등록된 결제수단이 없습니다."}</p>}
 		{hasCashDate && <label>실제 입출금일 (선택)<input name="cashDate" type="date" min="1000-01-01" max={current}
 			defaultValue={entry?.cashDate && entry.cashDate !== entry.date ? entry.cashDate : ""} /></label>}
-		{type === "CARD_PAYMENT" && <label>납부 대상 청구월<input name="billMonth" type="month" min="1000-01" max="9999-12" defaultValue={entry?.billMonth ? monthLabel(entry.billMonth).replace(".", "-") : chosenMonth} required /></label>}
+		{type === "CARD_PAYMENT" && <label>납부 대상 청구월<input name="billMonth" type="month" min="1000-01" max="9999-12" defaultValue={entry?.billMonth ? monthLabel(entry.billMonth).replace(".", "-") : chosenMonth} /></label>}
 				{hasFunding && <label>실제 출금 계좌<select value={pickedFunding} onChange={event => {setPickedFunding(event.target.value); setFundingChanged(true);}}>
 			<option value="default">카드 기본값{picked?.defaultFundingMethodId ? " · " + (data.methods.find(item => item.id === picked.defaultFundingMethodId)?.name ?? "") : " · 미지정"}</option>
             <option value="">지정하지 않음</option>
