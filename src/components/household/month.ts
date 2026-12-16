@@ -1,10 +1,17 @@
-export interface Method { id: number; name: string; type: string; paymentDay: number | null; cutoffDay: number | null; monthsBefore: number | null; activeYn: string; displayOrder?: number | null; defaultFundingMethodId?: number | null }
+export interface Method { id: number; name: string; type: string; paymentDay: number | null; cutoffDay: number | null; monthsBefore: number | null; activeYn: string; displayOrder?: number | null; defaultFundingMethodId?: number | null; issuerCode?: string | null; last4?: string | null }
 export interface Entry {
-	id: number; methodId: number; type: "EXPENSE" | "REFUND" | "INCOME" | "CARD_PAYMENT";
+	id: number; methodId: number; type: "EXPENSE" | "REFUND" | "INCOME" | "CARD_PAYMENT" | "TRANSFER";
 	date: string; description: string; amount: number; billMonth: string | null;
-	categoryCode: string | null; businessYn: string; memo?: string | null; fromMethodId?: number | null; cashDate?: string | null; cashFlow?: "NONE" | "IN" | "OUT" | "INTERNAL";
+	categoryCode: string | null; businessYn: string; memo?: string | null; fromMethodId?: number | null; toMethodId?: number | null; cashDate?: string | null; cashFlow?: "NONE" | "IN" | "OUT" | "INTERNAL";
 }
-export interface MonthData { month: string; methods: Method[]; entries: Entry[]; categories: Record<string, string> }
+export interface PendingNotice {
+	id: string; issuerCode?: string | null; last4?: string | null; title?: string | null;
+	amount?: number | null; type: string; date?: string | null; sourceApp?: string | null;
+	methodKind?: string | null; reason?: string | null;
+}
+export interface MonthData { month: string; methods: Method[]; entries: Entry[]; categories: Record<string, string>; pending?: PendingNotice[] }
+export const methodLabel = (method: Method) => method.name + (method.last4 ? " (•••" + method.last4 + ")" : "");
+export const issuerLabels: Record<string,string> = {KB_BANK:"KB국민은행", KB_CARD:"KB국민카드", SHINHAN_BANK:"신한은행", SHINHAN_CARD:"신한카드", SAMSUNG_CARD:"삼성카드"};
 
 export const dateKey = (date: string) => date.slice(0, 7).replace("-", "");
 export const currentMonth = () => new Intl.DateTimeFormat("sv-SE", {
@@ -76,6 +83,7 @@ export function summarize(data: MonthData) {
 		? Boolean(row.cashDate && dateKey(row.cashDate) === data.month && (row.cashFlow === "IN" || row.cashFlow === "OUT"))
 		: inMonth(row) && (row.type === "CARD_PAYMENT" || row.type === "INCOME" || (isPurchase(row) && !row.billMonth));
 	const bankIds = new Set(data.methods.filter(method => method.type === "BANK").map(method => method.id));
+	const internalTransfers = data.entries.filter(row => row.type === "TRANSFER" && inMonth(row));
 	const cashByMethod = new Map<number, Entry[]>();
 	for (const row of data.entries) {
 		if (!isCash(row)) continue;
@@ -94,7 +102,8 @@ export function summarize(data: MonthData) {
 		const pending = Math.max(0, usage(currentBill).expense - allPaymentsForBill.reduce((sum, row) => sum + row.amount, 0));
 		const income = cash.reduce((sum, row) => sum + ((row.cashFlow ? row.cashFlow === "IN" : row.type === "INCOME" || row.type === "REFUND") ? row.amount : 0), 0);
 		const expense = cash.reduce((sum, row) => sum + ((row.cashFlow ? row.cashFlow === "OUT" : row.type === "EXPENSE" || row.type === "CARD_PAYMENT") ? row.amount : 0), 0);
-		return {method, cash: cash.map(row => row.cashDate ? {...row, date: row.cashDate} : row), bill, pending, income, expense};
+		return {method, cash: cash.map(row => row.cashDate ? {...row, date: row.cashDate} : row),
+			transfers: internalTransfers.filter(row => row.methodId === method.id || row.toMethodId === method.id), bill, pending, income, expense};
 	});
 	return {days, methods, monthlyUsage: usage(monthUsage), monthlyCash: methods.reduce((sum, row) => ({
 		income: sum.income + row.income, expense: sum.expense + row.expense, pending: sum.pending + row.pending,
@@ -119,7 +128,7 @@ export function groupDetailByMethod(rows: Entry[], methods: Method[]) {
 	const known = sortMethods(methods).flatMap(method => {
 		const entries = grouped.get(method.id);
 		grouped.delete(method.id);
-		return entries ? [{id: method.id, name: method.name, rows: entries.sort(newestFirst)}] : [];
+		return entries ? [{id: method.id, name: methodLabel(method), rows: entries.sort(newestFirst)}] : [];
 	});
 	const unknown = [...grouped].sort(([a], [b]) => a - b)
 		.map(([id, entries]) => ({id, name: `결제수단 #${id}`, rows: entries.sort(newestFirst)}));

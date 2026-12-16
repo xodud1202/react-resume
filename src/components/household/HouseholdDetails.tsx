@@ -1,5 +1,5 @@
 import {useMemo, useState} from "react";
-import {groupDetailByDate, groupDetailByMethod, groupUsageDetails, type Entry, type MonthData} from "./month";
+import {groupDetailByDate, groupDetailByMethod, groupUsageDetails, methodLabel, type Entry, type MonthData} from "./month";
 import s from "./Household.module.css";
 
 type Props = {rows: Entry[]; data: MonthData; onEdit: (entry: Entry) => void; hideCategory?: boolean; cashMethodId?: number};
@@ -17,18 +17,19 @@ function TransactionRows({rows, data, onEdit, showDate, hideCategory, cashMethod
 			const incoming = cashMethodId != null && row.cashFlow ? row.cashFlow === "IN" : row.type === "INCOME" || row.type === "REFUND";
 			const original = cashMethodId != null && row.methodId !== cashMethodId
 				? data.methods.find(item => item.id === row.methodId)?.name : null;
+			const destination = row.type === "TRANSFER" ? data.methods.find(item => item.id === row.toMethodId) : null;
 			const category = !hideCategory && row.categoryCode && (data.categories[row.categoryCode] ?? row.categoryCode);
 			return <li key={row.id}>
 				<button type="button" className={s.transactionRow} onClick={() => onEdit(row)}>
 					<span className={s.transactionMain}>
 						<span className={s.transactionTitle}>{row.description}</span>
-						{(showDate || category || original || row.businessYn === "Y") && <span className={s.transactionMeta}>
+						{(showDate || category || original || destination || row.businessYn === "Y") && <span className={s.transactionMeta}>
 							{showDate && <DetailDate date={row.date} short />}
-							{category && <span>{category}</span>}{original && <span>{original}{row.type === "CARD_PAYMENT" ? " 대금" : ""}</span>}
+							{category && <span>{category}</span>}{destination && <span>이체 → {methodLabel(destination)}</span>}{original && <span>{original}{row.type === "CARD_PAYMENT" ? " 대금" : ""}</span>}
 							{row.businessYn === "Y" && <span className={s.transactionBusiness}>업무</span>}
 						</span>}
 					</span>
-					<span className={s.transactionAmount + " " + (incoming ? s.income : s.expense)}>{incoming ? "+" : "−"}{formatAmount(row.amount)}</span>
+					<span className={s.transactionAmount + " " + (row.type === "TRANSFER" ? s.muted : incoming ? s.income : s.expense)}>{row.type === "TRANSFER" ? "" : incoming ? "+" : "−"}{formatAmount(row.amount)}</span>
 				</button>
 			</li>;
 		})}

@@ -75,3 +75,28 @@ test("default funding is same-origin, account-scoped, and returns backfill count
   assert.equal(result.statusCode,200);
   assert.equal(result.body.updatedCount,1);
 });
+test("web review shares the authenticated app import resolver and forbids arbitrary forwarding",async()=>{
+ const calls=[];
+ const handler=fixture(async(url,options)=>{calls.push([url,options]);return json({status:"LINKED"});});
+ const req={route:"imports/21/resolve",method:"POST",headers:sameOrigin,cookies:{[access]:accessToken},body:{methodId:"8",reviewedType:"TRANSFER",toMethodId:"4",title:"확인한 이동",date:"2026-12-16",amount:1000}};
+ assert.equal((await invoke(handler,{...req,route:"imports",method:"POST"})).statusCode,404);
+ assert.equal((await invoke(handler,{...req,route:"imports/0/resolve"})).statusCode,404);
+ assert.equal((await invoke(handler,{...req,headers:{...sameOrigin,origin:"https://else.example"}})).statusCode,403);
+ assert.equal((await invoke(handler,{...req,cookies:{}})).statusCode,401);
+ assert.equal((await invoke(handler,req)).statusCode,200);
+ assert.equal(calls.length,1);
+ assert.match(calls[0][0],/\/api\/household-app\/imports\/21\/resolve$/);
+ assert.equal(calls[0][1].headers.Authorization,"Bearer "+accessToken);
+ assert.deepEqual(JSON.parse(calls[0][1].body),req.body);
+});
+test("masked alias and transfer fields survive the compatible web routes",async()=>{
+ const calls=[];
+ const handler=fixture(async(url,options)=>{calls.push([url,options]);return new Response(null,{status:204});});
+ const base={headers:sameOrigin,cookies:{[access]:accessToken}};
+ const edits=[
+  {route:"methods/3",method:"PUT",body:{name:"급여 통장",type:"BANK",issuerCode:"KB_BANK",last4:"007"}},
+  {route:"entries/9",method:"PUT",body:{methodId:3,type:"TRANSFER",date:"2026-12-16",description:"충전",amount:2000,toMethodId:5}},
+ ];
+ for(const item of edits) assert.equal((await invoke(handler,{...base,...item})).statusCode,204);
+ assert.deepEqual(calls.map(([url,options])=>[url.split("/web/")[1],JSON.parse(options.body)]),edits.map(item=>[item.route,item.body]));
+});

@@ -82,6 +82,8 @@ export default async function handler(req: NextApiRequest,res: NextApiResponse) 
     } else if (parts.length === 2 && methodId.test(parts[1]) &&
       ((method === "PUT" && ["methods","entries"].includes(parts[0])) || (method === "DELETE" && parts[0] === "entries"))) {
       path = "/web/" + name;
+    } else if (parts.length === 3 && parts[0] === "imports" && methodId.test(parts[1]) && parts[2] === "resolve" && method === "POST") {
+      path = "/" + name;
     } else return message(res,404,"주소를 찾을 수 없습니다.");
 
     const body = method === "POST" || method === "PUT" || method === "PATCH" ? req.body : undefined;
@@ -103,7 +105,7 @@ export default async function handler(req: NextApiRequest,res: NextApiResponse) 
     if (!result.ok) {
       const status = result.status;
       return message(res,status,status===401?"다시 로그인해 주세요.":status===404?"가계부에서 항목을 찾을 수 없습니다.":
-        status===400?"결제수단, 날짜, 금액 등 입력 내용을 확인해 주세요.":"가계부 서버가 응답하지 않습니다.");
+        status===400?"결제수단, 날짜, 금액 등 입력 내용을 확인해 주세요.":status===409?"이미 처리했거나 내역이 바뀌었습니다. 새로고침해 주세요.":status===422?"알림의 거래 종류와 연결 정보를 확인해 주세요.":"가계부 서버가 응답하지 않습니다.");
     }
     if (method === "GET" || method === "PATCH") return res.status(200).json(await result.json());
     return res.status(result.status).end();

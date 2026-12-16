@@ -88,8 +88,11 @@
 .workspaceHeader { display:flex; align-items:center; gap:.5rem; border-bottom:1px solid var(--line); margin-bottom:.2rem; }
 .desktopActions { display:flex; gap:.5rem; }
 .mobileActions { display:none; }
-.tabs { flex:1; min-width:0; margin-bottom:0; border-bottom:0; }
+.tabs { flex:1; min-width:0; margin-bottom:0; border-bottom:0; gap:clamp(.25rem,1vw,1rem); flex-wrap:wrap; }
 .tabs button { min-height:2.85rem; }
+.filters { display:flex; flex-wrap:wrap; gap:.4rem .65rem; align-items:end; padding:.4rem 0 .65rem; }
+.filters label { display:grid; gap:.2rem; min-width:0; color:var(--muted); font-size:.72rem; }
+.filters input,.filters select { width:100%; max-width:11rem; min-height:2.6rem; padding:.35rem .45rem; border:1px solid var(--line); border-radius:.4rem; color:var(--text); background:var(--layer); color-scheme:dark; }
 .saveNotice { margin:.6rem 0 0; color:var(--in); font-size:.84rem; }
 .metrics { border-top:0; margin:0 0 .65rem; padding:.78rem 0; }
 .metric { padding:.18rem clamp(.38rem,2vw,.85rem); }
