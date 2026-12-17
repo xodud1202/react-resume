@@ -27,7 +27,7 @@ export default function HaruNewsNoticePage({ notice }: { notice: Notice }) {
             {notice === "privacy" ? <Privacy /> : notice === "terms" ? <Terms /> : <Contact />}
           </div>
           <nav aria-label="하루뉴스 관련 문서" style={{ display: "flex", flexWrap: "wrap", gap: "8px 20px", marginTop: 24 }}>
-            {(Object.keys(titles) as Notice[]).filter(item => item !== notice).map(item =>
+            {(Object.keys(titles) as Notice[]).filter(item => item !== notice && item !== "contact").map(item =>
               <Link key={item} href={`${root}/${item}`} style={{ textDecoration: "underline" }}>{titles[item]}</Link>)}
           </nav>
         </article>
